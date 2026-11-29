@@ -46,10 +46,7 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { name: 'Track × bar grid' }),
     ).toBeInTheDocument()
-    expect(
-      screen.getByText(
-        `${drumsScore.tracks.length} tracks, ${drumsScore.bar_count} bars.`,
-      ),
-    ).toBeInTheDocument()
+    expect(screen.getByText('2 tracks, 1 bar in 4/4.')).toBeInTheDocument()
+    expect(screen.getByRole('table')).toBeInTheDocument()
   })
 })
