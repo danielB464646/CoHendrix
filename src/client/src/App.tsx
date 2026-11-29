@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { createAppApiClient } from './api'
+import type { ApiClient } from './api/client'
 import type { Score } from './api/types'
 import GridPage from './pages/GridPage'
 import UploadPage from './pages/UploadPage'
@@ -10,12 +12,23 @@ const pages: { id: Page; label: string }[] = [
   { id: 'grid', label: 'Grid' },
 ]
 
+const defaultApi = createAppApiClient()
+
+interface AppProps {
+  /** Defaults to the client from the environment; tests pass a stub. */
+  api?: ApiClient
+}
+
 // App shell. A state switch instead of a router: there are two pages, and the
 // grid shows a Score held in memory, so there is no URL worth linking to yet.
-export default function App() {
+export default function App({ api = defaultApi }: AppProps) {
   const [page, setPage] = useState<Page>('upload')
-  // Set by the upload page once it can upload (S1-16).
-  const [score] = useState<Score | null>(null)
+  const [score, setScore] = useState<Score | null>(null)
+
+  function handleScoreLoaded(loaded: Score) {
+    setScore(loaded)
+    setPage('grid')
+  }
 
   return (
     <>
@@ -35,7 +48,11 @@ export default function App() {
         </nav>
       </header>
       <main>
-        {page === 'upload' ? <UploadPage /> : <GridPage score={score} />}
+        {page === 'upload' ? (
+          <UploadPage api={api} onScoreLoaded={handleScoreLoaded} />
+        ) : (
+          <GridPage score={score} />
+        )}
       </main>
     </>
   )

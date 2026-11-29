@@ -9,6 +9,8 @@ export interface ApiConfig {
 export interface ApiEnv {
   VITE_API_URL?: string
   VITE_ACCESS_KEY?: string
+  /** `true` answers uploads with an example Score instead of the server. */
+  VITE_EXAMPLE_SCORE?: string
 }
 
 export class ApiConfigError extends Error {

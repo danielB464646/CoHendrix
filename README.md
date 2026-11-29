@@ -128,7 +128,7 @@ npm run dev       # http://localhost:5173, reloads on save
 
 `docker compose up --build` also builds the client and serves it with nginx on http://localhost:8080.
 
-The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). Both are placeholders: the real upload screen comes in S1-16 and the grid in S1-17. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
+The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). On the upload page (S1-16) the producer chooses a `.mid` file and uploads it to `POST /sketches`; on success the grid page opens with the returned Score, and on rejection the page shows the server's reason (FR25). The grid page is a placeholder until S1-17. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
 
 **Tests sit next to the components** (`App.tsx` and `App.test.tsx` in `src/client/src/`), not in `tests/`. Vitest and TypeScript resolve React from `src/client/node_modules`, which a file under `tests/` cannot reach. Tests use Vitest with React Testing Library and jsdom; `src/test-setup.ts` adds the jest-dom matchers.
 
@@ -140,10 +140,11 @@ The API client (`src/api/client.ts`) reads the server address and access key fro
 | --- | --- |
 | `VITE_API_URL` | Server base URL, e.g. `http://localhost:8000`. Required for any API call; the app still renders without it. |
 | `VITE_ACCESS_KEY` | Deployment access key (NFR17), sent in the `X-Access-Key` header. Optional until S1-06 adds the key check; the header name is provisional until then. |
+| `VITE_EXAMPLE_SCORE` | `true` runs without a server: an upload of a MIDI file returns the example Score [`tests/fixtures/contracts/score-drums.json`](tests/fixtures/contracts/score-drums.json), and any other file is rejected as the server would. Use it until S1-06 (`POST /sketches`) is merged. |
 
 `VITE_*` values are built into the JavaScript bundle, so anyone who can open the page can read them. For the Docker image, pass them as build arguments: `docker build -f src/client/Dockerfile --build-arg VITE_API_URL=http://localhost:8000 .`
 
-**Score types.** The client does not copy the Score types. `src/api/types.ts` re-exports them from [`src/contracts/score.ts`](src/contracts/score.ts), which is generated from `src/contracts/score.schema.json` (provisional until the contract workshop, #27). The import is type-only, so it is erased at build time; `tsc` reads the file from `src/contracts/`, which is why the client Dockerfile copies that folder too. When the contract changes, regenerate `score.ts` and run `npm run typecheck` to see what the client must update.
+**Score types.** The client does not copy the Score types. `src/api/types.ts` re-exports them from [`src/contracts/score.ts`](src/contracts/score.ts), which is generated from `src/contracts/score.schema.json` (provisional until the contract workshop, #27). The import is type-only, so it is erased at build time; `tsc` reads the file from `src/contracts/`, which is why the client Dockerfile copies that folder too (and `tests/fixtures/contracts/` for example mode; `vite.config.ts` lets the dev server read that one folder). When the contract changes, regenerate `score.ts` and run `npm run typecheck` to see what the client must update.
 
 ### Client checks
 

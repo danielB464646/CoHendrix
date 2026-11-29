@@ -22,6 +22,8 @@ export class ApiError extends Error {
 }
 
 export interface ApiClient {
+  /** `server` calls `VITE_API_URL`; `example` answers locally (S1-16). */
+  readonly mode: 'server' | 'example'
   getHealth(): Promise<Health>
   /** Uploads a `.mid` sketch to `POST /sketches` (S1-06) and returns its Score. */
   uploadSketch(file: File): Promise<Score>
@@ -56,6 +58,7 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   }
 
   return {
+    mode: 'server',
     getHealth: () => request<Health>('/health'),
     uploadSketch: (file) => {
       const body = new FormData()
