@@ -1,0 +1,43 @@
+# Web client integration points
+
+How the web client (`src/client/`, Eden) depends on the other layers, and what each layer owner needs to keep in step with it. Written with S1-15 (#18, PR #37) and S1-16 (#19); update it when an item is settled or a new dependency appears.
+
+**For agents and reviewers:** read this before you change `src/contracts/`, `tests/fixtures/contracts/`, a server route the client calls, the client `Dockerfile`, `.dockerignore` or `compose.yaml`. Items marked *provisional* were chosen on the client side and still need the other owner's agreement; if your change settles one differently, update the client in the same PR or tell Eden, and update this note.
+
+## How the client is wired
+
+- **Score types.** `src/client/src/api/types.ts` re-exports the generated types from `src/contracts/score.ts` (type-only import, erased at build time). The client never copies the types. The client Docker build copies `src/contracts/` for `tsc`.
+- **API client.** `src/client/src/api/client.ts`: `getHealth()` → `GET /health`; `uploadSketch(file)` → `POST /sketches`. A non-2xx answer becomes `ApiError { status, detail }`, and the upload screen shows `detail` to the producer.
+- **Configuration.** `VITE_API_URL` (server base URL), `VITE_ACCESS_KEY` (deployment key, NFR17) and `VITE_EXAMPLE_SCORE` (`true` answers uploads locally with an example Score, until S1-06 exists), read at build time from `src/client/.env.local` or Docker build arguments. Both end up in the JavaScript bundle.
+- **CI.** The `Client` job runs on every pull request, so a contract change that breaks the client fails CI on that PR, not later.
+
+## Platform: Oren (S1-06 #9, CI, Docker)
+
+| # | Item | Status |
+| --- | --- | --- |
+| P1 | Access key header: the client sends `X-Access-Key: <key>`. If the server checks another header, change `ACCESS_KEY_HEADER` in `src/client/src/api/client.ts`. | Provisional |
+| P2 | `POST /sketches` is `multipart/form-data` with the file in a field named `file`, and returns the Score JSON. | Provisional |
+| P3 | Rejections (FR25: not a valid MIDI file, time-signature change, missing key) come back as a 4xx with FastAPI's `{"detail": "<reason in English>"}`, `detail` a string. The client shows the string as is (NFR16: UI in English). | Provisional |
+| P4 | CORS: in development the client runs on `http://localhost:5173` and the server on `http://localhost:8000`, so the server must allow that origin and the `X-Access-Key` header. Alternative: nginx in the client image proxies `/api` to the server, so there is one origin. Not decided. | Open |
+| P5 | Docker: the client image needs `src/contracts/` and (from S1-16) `tests/fixtures/contracts/`. Do not add those paths to `.dockerignore`. | Required |
+| P6 | Deployment per producer (NFR17): `VITE_API_URL` and `VITE_ACCESS_KEY` are baked in at build time, so each deployment needs its own client build (or a runtime config file served by nginx). `compose.yaml` passes no build arguments yet. | Open |
+
+## MIDI and contract: Stav (S1-07 #10, workshop #27)
+
+| # | Item | Status |
+| --- | --- | --- |
+| M1 | Keep the generated types at `src/contracts/score.ts` (generated from `score.schema.json`). If the file moves or is renamed, update the path in `src/client/src/api/types.ts`. | Required |
+| M2 | After regenerating `score.ts`, run `npm ci && npm run typecheck` in `src/client/` (CI does it too) and mention any client break in the PR. | Required |
+| M3 | Fields the client reads now or in S1-17: `tracks[].id`, `name`, `is_drum`; `bar_count`; `time_signature`; `notes[].track_id`, `start`, `end`. Renaming them in the workshop means a client change. | For #27 |
+| M4 | The client's example mode (`VITE_EXAMPLE_SCORE=true`, S1-16) and its tests load `tests/fixtures/contracts/score-drums.json`. Keep the example files valid against the current contract, and keep that path or update `src/client/src/api/example.ts` and `src/client/src/test-scores.ts`. | Required |
+
+## Verifier: Daniel (S1-08 #11, S1-09, S1-14; repository admin)
+
+| # | Item | Status |
+| --- | --- | --- |
+| V1 | When the Patch and Rule schemas are written, generate TypeScript types next to `score.ts` in `src/contracts/`, the same way, so the client can import them instead of copying. | Request |
+| V2 | `CODEOWNERS` has no line for `src/contracts/` yet; the schema rule asks for all four stewards. | Open (with Oren) |
+
+## Team (contract workshop #27)
+
+- The client is built on the provisional Score. Field changes agreed in #27 land in the client as one follow-up PR by Eden; tell Eden when the frozen schema merges.

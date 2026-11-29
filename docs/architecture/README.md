@@ -2,4 +2,4 @@
 
 Diagrams and design notes. Keep each note next to the diagram it explains.
 
-No design notes have been added yet.
+- [Web client integration points](web-client-integration.md): what the client depends on in the server, the Score contract and Docker, per layer owner.

@@ -23,6 +23,8 @@ Code on `main` (24 Nov 2026; how to run and check it is in the README):
 - CI on GitHub Actions: `Server`, `Client`, `Docker images (server)`, `Docker images (client)`; the client checks skip until `src/client/` exists (S1-04, #7, open: branch protection on `main` is not set yet).
 - LLM gateway `cohendrix.llm` on LiteLLM, with a mock LLM that tests and CI always use (S1-05, #8, closed).
 
+Web client (Eden), open as stacked PRs: client skeleton (S1-24, #36), app shell and typed API client (S1-15, #37, on top of #36), upload screen (S1-16, #38, on top of #37), track × bar grid (S1-17, on top of #38). Screenshots for slides 6–7 of the 1 Dec deck are in [`deliverables/2026-12-01-alpha-plan/screenshots/`](deliverables/2026-12-01-alpha-plan/screenshots/). How the client depends on the other layers, and what each owner must keep in step, is in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
+
 Next for the platform layer: the upload endpoint (S1-06, #9) waits for the frozen Score schema (S1-07, #10) and MIDI import (S1-11, #14).
 
 On `feat/score-midi-import`, a provisional Score contract and type 0/1 MIDI
@@ -51,6 +53,7 @@ University software-engineering project: a constraint-verified MIDI agent. The c
 - Owners of risks R1–R7 in the ARD risk register are TBD.
 - Branch protection on `main` (PRs only, CI green, one non-author approval) and "Automatically delete head branches" need a repository admin (Daniel); until then #7 stays open.
 - PRs #31–#33 (S1-03 to S1-05) were merged on 24 Nov without a non-author review; a review after the fact is pending.
+- Client and server details still to agree for S1-06 (#9): access-key header (`X-Access-Key` is provisional), the upload field name, the error format, CORS or an nginx proxy, and how each deployment gets its own client URL and key. Listed per owner in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 - The live Alpha deck (Claude artifact) is private to Eden's account; others see only the 22 Nov source in the repo.
 
 ## Requirements

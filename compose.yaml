@@ -1,6 +1,6 @@
 # docker compose up --build
 # Needs a .env file next to this one (cp .env.example .env).
-# The client joins in S1-24.
+# Server on port 8000, web client on port 8080.
 
 services:
   db:
@@ -32,6 +32,15 @@ services:
     depends_on:
       db:
         condition: service_healthy
+
+  client:
+    build:
+      context: .
+      dockerfile: src/client/Dockerfile
+    ports:
+      - "8080:8080"
+    depends_on:
+      - server
 
 volumes:
   db-data:

@@ -21,8 +21,8 @@ CoHendrix is the university software-engineering team repository. It is the know
 | [`comms/emails/`](comms/emails/) | Important emails, kept verbatim |
 | [`deliverables/`](deliverables/) | Non-code binaries in `YYYY-MM-DD-name/` folders |
 | [`tasks/backlog.md`](tasks/backlog.md) | Task backlog |
-| [`src/`](src/) | Application code: the server in `src/server/` |
-| [`tests/`](tests/) | Tests: `tests/server/` for the server |
+| [`src/`](src/) | Application code: the server in `src/server/`, the web client in `src/client/` |
+| [`tests/`](tests/) | Tests: `tests/server/` for the server (client tests sit next to their components, see below) |
 
 Read [`CONTEXT.md`](CONTEXT.md) and the latest [`CHANGELOG.md`](CHANGELOG.md) entry before changing anything. Follow [`AGENTS.md`](AGENTS.md) for where new material goes.
 
@@ -46,7 +46,7 @@ docker compose up --build
 curl http://localhost:8000/health   # {"status":"ok","version":"0.1.0"}
 ```
 
-This starts the server on port 8000 and PostgreSQL 17 on port 5432. The database has no tables yet; they start with run records in Sprint 2. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume.
+This starts the server on port 8000, the web client on http://localhost:8080 and PostgreSQL 17 on port 5432. The database has no tables yet; they start with run records in Sprint 2. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume.
 
 ### Without Docker
 
@@ -116,6 +116,48 @@ Each runs with one command from the repository root:
 
 Add a dependency with `uv add <package>` (or `uv add --dev <package>` for tools) and commit both `pyproject.toml` and `uv.lock`.
 
+## Run the web client
+
+The client is React 19 and TypeScript, built with [Vite](https://vite.dev/), in `src/client/`. It needs Node 24 or later. Run every command below from `src/client/`.
+
+```sh
+cd src/client
+npm ci            # installs pinned versions from package-lock.json
+npm run dev       # http://localhost:5173, reloads on save
+```
+
+`docker compose up --build` also builds the client and serves it with nginx on http://localhost:8080.
+
+The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). On the upload page (S1-16) the producer chooses a `.mid` file and uploads it to `POST /sketches`; on success the grid page opens with the returned Score, and on rejection the page shows the server's reason (FR25). The grid page (S1-17) shows the Score as a track × bar grid (`src/grid/`): a row per track (drum tracks marked), a column per bar, and a filled cell where the track has notes in that bar. A note that ends exactly on a bar line does not fill the next bar, as in the Score contract. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
+
+**Tests sit next to the components** (`App.tsx` and `App.test.tsx` in `src/client/src/`), not in `tests/`. Vitest and TypeScript resolve React from `src/client/node_modules`, which a file under `tests/` cannot reach. Tests use Vitest with React Testing Library and jsdom; `src/test-setup.ts` adds the jest-dom matchers.
+
+### Client configuration
+
+The API client (`src/api/client.ts`) reads the server address and access key from environment variables, never from code. Vite reads them from `src/client/.env.local` (git-ignored) at dev and build time; copy [`src/client/.env.example`](src/client/.env.example) to start.
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_API_URL` | Server base URL, e.g. `http://localhost:8000`. Required for any API call; the app still renders without it. |
+| `VITE_ACCESS_KEY` | Deployment access key (NFR17), sent in the `X-Access-Key` header. Optional until S1-06 adds the key check; the header name is provisional until then. |
+| `VITE_EXAMPLE_SCORE` | `true` runs without a server: an upload of a MIDI file returns the example Score [`tests/fixtures/contracts/score-drums.json`](tests/fixtures/contracts/score-drums.json), and any other file is rejected as the server would. Use it until S1-06 (`POST /sketches`) is merged. |
+
+`VITE_*` values are built into the JavaScript bundle, so anyone who can open the page can read them. For the Docker image, pass them as build arguments: `docker build -f src/client/Dockerfile --build-arg VITE_API_URL=http://localhost:8000 .`
+
+**Score types.** The client does not copy the Score types. `src/api/types.ts` re-exports them from [`src/contracts/score.ts`](src/contracts/score.ts), which is generated from `src/contracts/score.schema.json` (provisional until the contract workshop, #27). The import is type-only, so it is erased at build time; `tsc` reads the file from `src/contracts/`, which is why the client Dockerfile copies that folder too (and `tests/fixtures/contracts/` for example mode; `vite.config.ts` lets the dev server read that one folder). When the contract changes, regenerate `score.ts` and run `npm run typecheck` to see what the client must update.
+
+### Client checks
+
+| Check | Command |
+| --- | --- |
+| Tests | `npm test` (watch mode: `npm run test:watch`) |
+| Lint | `npm run lint` (ESLint) |
+| Format | `npm run format` (CI-style check: `npm run format:check`; Prettier) |
+| Types | `npm run typecheck` (`tsc --noEmit`) |
+| Build | `npm run build` (output in `dist/`) |
+
+Add a dependency with `npm install <package>` (or `npm install -D <package>` for tools) and commit both `package.json` and `package-lock.json`.
+
 ## CI and merging
 
 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on every pull request and on every push to `main`:
@@ -123,9 +165,9 @@ Add a dependency with `uv add <package>` (or `uv add --dev <package>` for tools)
 | Check | What it runs |
 | --- | --- |
 | `Server` | `uv sync --locked`, ruff lint and format, mypy, pytest |
-| `Client` | `npm ci`, then `npm run lint`, `npm run typecheck`, `npm test` in `src/client/` (skipped until the client exists, S1-24) |
+| `Client` | `npm ci`, then `npm run lint`, `npm run typecheck`, `npm test` in `src/client/` |
 | `Docker images (server)` | builds `src/server/Dockerfile` |
-| `Docker images (client)` | builds `src/client/Dockerfile` (skipped until it exists) |
+| `Docker images (client)` | builds `src/client/Dockerfile` |
 
 Each job stops after 10 minutes. uv, npm and Docker layers are cached. CI never calls a real LLM: no LLM key is stored in GitHub secrets, and tests use the mock LLM (S1-05).
 
