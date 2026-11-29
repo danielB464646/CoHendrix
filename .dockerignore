@@ -9,3 +9,7 @@ deliverables
 docs
 meetings
 comms
+
+# Web client
+**/node_modules
+src/client/dist
