@@ -1,0 +1,64 @@
+.grid-scroll {
+  --grid-line: color-mix(in srgb, currentColor 18%, transparent);
+  --grid-notes: #3d6fe0;
+  --grid-drums: #d9732b;
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.track-bar-grid {
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+
+.track-bar-grid caption {
+  caption-side: bottom;
+  text-align: left;
+  padding-top: 0.5rem;
+  opacity: 0.75;
+}
+
+.track-bar-grid th,
+.track-bar-grid td {
+  border: 1px solid var(--grid-line);
+}
+
+.track-bar-grid thead th {
+  min-width: 2rem;
+  padding: 0.25rem;
+  font-weight: normal;
+  text-align: center;
+}
+
+.track-bar-grid th[scope='row'],
+.track-bar-grid thead th:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: Canvas;
+  padding: 0.25rem 0.75rem 0.25rem 0.5rem;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.track-bar-grid td {
+  min-width: 2rem;
+  height: 1.75rem;
+}
+
+.track-bar-grid td[data-notes='true'] {
+  background: var(--grid-notes);
+}
+
+.track-bar-grid tr[data-drum='true'] td[data-notes='true'] {
+  background: var(--grid-drums);
+}
+
+.drum-badge {
+  margin-left: 0.5rem;
+  padding: 0 0.375rem;
+  border-radius: 0.25rem;
+  font-size: 0.75rem;
+  color: #fff;
+  background: var(--grid-drums);
+}

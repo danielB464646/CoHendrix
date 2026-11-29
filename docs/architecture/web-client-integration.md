@@ -8,7 +8,7 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 
 - **Score types.** `src/client/src/api/types.ts` re-exports the generated types from `src/contracts/score.ts` (type-only import, erased at build time). The client never copies the types. The client Docker build copies `src/contracts/` for `tsc`.
 - **API client.** `src/client/src/api/client.ts`: `getHealth()` → `GET /health`; `uploadSketch(file)` → `POST /sketches`. A non-2xx answer becomes `ApiError { status, detail }`, and the upload screen shows `detail` to the producer.
-- **Configuration.** `VITE_API_URL` (server base URL) and `VITE_ACCESS_KEY` (deployment key, NFR17), read at build time from `src/client/.env.local` or Docker build arguments. Both end up in the JavaScript bundle.
+- **Configuration.** `VITE_API_URL` (server base URL), `VITE_ACCESS_KEY` (deployment key, NFR17) and `VITE_EXAMPLE_SCORE` (`true` answers uploads locally with an example Score, until S1-06 exists), read at build time from `src/client/.env.local` or Docker build arguments. Both end up in the JavaScript bundle.
 - **CI.** The `Client` job runs on every pull request, so a contract change that breaks the client fails CI on that PR, not later.
 
 ## Platform: Oren (S1-06 #9, CI, Docker)
@@ -29,7 +29,7 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 | M1 | Keep the generated types at `src/contracts/score.ts` (generated from `score.schema.json`). If the file moves or is renamed, update the path in `src/client/src/api/types.ts`. | Required |
 | M2 | After regenerating `score.ts`, run `npm ci && npm run typecheck` in `src/client/` (CI does it too) and mention any client break in the PR. | Required |
 | M3 | Fields the client reads now or in S1-17: `tracks[].id`, `name`, `is_drum`; `bar_count`; `time_signature`; `notes[].track_id`, `start`, `end`. Renaming them in the workshop means a client change. | For #27 |
-| M4 | The client's example mode (S1-16) loads `tests/fixtures/contracts/score-drums.json`, so keep the example files valid against the current contract. | Required (from S1-16) |
+| M4 | The client's example mode (`VITE_EXAMPLE_SCORE=true`, S1-16) and its tests load `tests/fixtures/contracts/score-drums.json`. Keep the example files valid against the current contract, and keep that path or update `src/client/src/api/example.ts` and `src/client/src/test-scores.ts`. | Required |
 
 ## Verifier: Daniel (S1-08 #11, S1-09, S1-14; repository admin)
 
