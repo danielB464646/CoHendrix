@@ -128,9 +128,22 @@ npm run dev       # http://localhost:5173, reloads on save
 
 `docker compose up --build` also builds the client and serves it with nginx on http://localhost:8080.
 
-The page is a placeholder for now; the upload and grid pages come in S1-15 to S1-17.
+The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). Both are placeholders: the real upload screen comes in S1-16 and the grid in S1-17. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
 
 **Tests sit next to the components** (`App.tsx` and `App.test.tsx` in `src/client/src/`), not in `tests/`. Vitest and TypeScript resolve React from `src/client/node_modules`, which a file under `tests/` cannot reach. Tests use Vitest with React Testing Library and jsdom; `src/test-setup.ts` adds the jest-dom matchers.
+
+### Client configuration
+
+The API client (`src/api/client.ts`) reads the server address and access key from environment variables, never from code. Vite reads them from `src/client/.env.local` (git-ignored) at dev and build time; copy [`src/client/.env.example`](src/client/.env.example) to start.
+
+| Variable | Meaning |
+| --- | --- |
+| `VITE_API_URL` | Server base URL, e.g. `http://localhost:8000`. Required for any API call; the app still renders without it. |
+| `VITE_ACCESS_KEY` | Deployment access key (NFR17), sent in the `X-Access-Key` header. Optional until S1-06 adds the key check; the header name is provisional until then. |
+
+`VITE_*` values are built into the JavaScript bundle, so anyone who can open the page can read them. For the Docker image, pass them as build arguments: `docker build -f src/client/Dockerfile --build-arg VITE_API_URL=http://localhost:8000 .`
+
+**Score types.** The client does not copy the Score types. `src/api/types.ts` re-exports them from [`src/contracts/score.ts`](src/contracts/score.ts), which is generated from `src/contracts/score.schema.json` (provisional until the contract workshop, #27). The import is type-only, so it is erased at build time; `tsc` reads the file from `src/contracts/`, which is why the client Dockerfile copies that folder too. When the contract changes, regenerate `score.ts` and run `npm run typecheck` to see what the client must update.
 
 ### Client checks
 
