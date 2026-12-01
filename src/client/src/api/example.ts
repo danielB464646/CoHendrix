@@ -5,7 +5,7 @@ import type { Score } from './types'
 const MIDI_HEADER = 'MThd'
 
 /**
- * Stands in for the server until `POST /sketches` exists (S1-06, #9).
+ * Stands in for the server (`POST /sketches`, S1-06) when none is running.
  * A file that does not start like a MIDI file is rejected the way the server
  * will reject it (FR25); any other file returns an example Score from the
  * shared contract fixtures.

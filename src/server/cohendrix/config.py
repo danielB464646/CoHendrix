@@ -22,6 +22,14 @@ class Settings(BaseSettings):
 
     gemini_api_key: SecretStr = SecretStr("")
 
+    # Deployment access key (NFR17), checked on every route except /health. Empty means
+    # the server refuses those routes, so a deployment cannot run open by accident.
+    access_key: SecretStr = SecretStr("")
+    # Browser origins allowed to call the API, comma-separated (Vite dev server, Docker client).
+    cors_origins: str = "http://localhost:5173,http://localhost:8080"
+    # Largest accepted sketch upload, in bytes.
+    max_upload_bytes: int = 2 * 1024 * 1024
+
     # LLM gateway (S1-05). The mock is the default so nothing spends the budget by accident.
     llm_provider: Literal["mock", "litellm"] = "mock"
     llm_model: str = "gemini/gemini-2.5-flash"
@@ -32,6 +40,10 @@ class Settings(BaseSettings):
     @classmethod
     def _empty_is_none(cls, value: object) -> object:
         return None if value == "" else value
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
     def database_url(self) -> str:
