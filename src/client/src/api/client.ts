@@ -2,8 +2,8 @@ import { readApiConfig, type ApiConfig } from './config'
 import type { Health, Score } from './types'
 
 /**
- * Header that carries the deployment access key (NFR17). Provisional: it must
- * match the header the server checks once S1-06 (#9) adds the key check.
+ * Header that carries the deployment access key (NFR17). The server checks the
+ * same header (`ACCESS_KEY_HEADER` in `cohendrix/api/auth.py`, S1-06).
  */
 export const ACCESS_KEY_HEADER = 'X-Access-Key'
 
