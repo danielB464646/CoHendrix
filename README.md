@@ -37,6 +37,14 @@ git clone https://github.com/danielB464646/CoHendrix.git && cd CoHendrix
 cp .env.example .env        # then set POSTGRES_PASSWORD; ACCESS_KEY works as is locally; GEMINI_API_KEY can stay empty
 ```
 
+> **Already set up before December 2026?** Uploading a sketch now needs an access key (S1-06, NFR17). After you pull, do this once, or uploads fail with "Missing or invalid access key" or "The server has no access key configured":
+>
+> 1. Add `ACCESS_KEY=dev-key-change-me` to the `.env` file at the repository root.
+> 2. If you run the web client with `npm run dev`, also add `VITE_ACCESS_KEY=dev-key-change-me` to `src/client/.env.local` (create the file if it does not exist), then restart `npm run dev`.
+> 3. If you use Docker, run `docker compose up --build` (with `--build`) so the client is rebuilt with the key.
+>
+> The two values must be the same. Any value works locally; `dev-key-change-me` is the one in the example files.
+
 ### With Docker
 
 Needs Docker with Compose v2.
