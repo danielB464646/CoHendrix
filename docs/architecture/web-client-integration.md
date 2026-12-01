@@ -20,7 +20,7 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 | P3 | Rejections (FR25: not a valid MIDI file, time-signature change, missing key) come back as FastAPI's `{"detail": "<reason in English>"}`, `detail` a string: 422 for an invalid file, 401 for a missing or wrong key, 413 for a file over 2 MiB, 503 when the server has no key set. The client shows the string as is (NFR16: UI in English). | Settled (S1-06) |
 | P4 | CORS: in development the client runs on `http://localhost:5173` and the server on `http://localhost:8000`, so the server must allow that origin and the `X-Access-Key` header. S1-06 chose CORS: the server allows the origins in `CORS_ORIGINS` (default `http://localhost:5173` and the Docker client at `http://localhost:8080`) and the key header. A deployment on another address adds its origin there. | Settled (S1-06) |
 | P5 | Docker: the client image needs `src/contracts/` and (from S1-16) `tests/fixtures/contracts/`. Do not add those paths to `.dockerignore`. | Required |
-| P6 | Deployment per producer (NFR17): `VITE_API_URL` and `VITE_ACCESS_KEY` are baked in at build time, so each deployment needs its own client build (or a runtime config file served by nginx). `compose.yaml` passes no build arguments yet. | Open |
+| P6 | Deployment per producer (NFR17): `VITE_API_URL` and `VITE_ACCESS_KEY` are baked in at build time, so each deployment needs its own client build (or a runtime config file served by nginx). `compose.yaml` now builds the local Docker client with `VITE_API_URL=http://localhost:8000` and `VITE_ACCESS_KEY=${ACCESS_KEY}` from `.env`; real per-producer deployments are still open. | Open |
 
 ## MIDI and contract: Stav (S1-07 #10, workshop #27)
 

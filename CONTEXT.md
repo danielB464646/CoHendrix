@@ -53,7 +53,7 @@ University software-engineering project: a constraint-verified MIDI agent. The c
 - Owners of risks R1–R7 in the ARD risk register are TBD.
 - Branch protection on `main` (PRs only, CI green, one non-author approval) and "Automatically delete head branches" need a repository admin (Daniel); until then #7 stays open.
 - PRs #31–#33 (S1-03 to S1-05) were merged on 24 Nov without a non-author review; a review after the fact is pending.
-- How each deployment gets its own client URL and access key (the client bakes them in at build time; `compose.yaml` passes no build arguments, so the Docker client has no key and its uploads get 401). Listed per owner in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
+- How each deployment gets its own client URL and access key (the client bakes them in at build time; `compose.yaml` covers the local Docker setup only). Listed per owner in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 - The live Alpha deck (Claude artifact) is private to Eden's account; others see only the 22 Nov source in the repo.
 
 ## Requirements

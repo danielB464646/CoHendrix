@@ -34,7 +34,7 @@ First, once:
 
 ```sh
 git clone https://github.com/danielB464646/CoHendrix.git && cd CoHendrix
-cp .env.example .env        # then set POSTGRES_PASSWORD and ACCESS_KEY; GEMINI_API_KEY can stay empty for now
+cp .env.example .env        # then set POSTGRES_PASSWORD; ACCESS_KEY works as is locally; GEMINI_API_KEY can stay empty
 ```
 
 ### With Docker
