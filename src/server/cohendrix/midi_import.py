@@ -8,6 +8,7 @@ from itertools import pairwise
 from struct import Struct, error
 
 import mido
+from pydantic import ValidationError
 
 from cohendrix.schemas.score import (
     MidiEvent,
@@ -35,7 +36,12 @@ class _Onset:
     velocity: int
 
 
-def _validate_container(data: bytes) -> None:
+def _midi_tracks_only(data: bytes) -> bytes:
+    """Check the SMF container and return it with only the header and its MTrk chunks.
+
+    The SMF specification tells readers to skip chunk types they do not know, so
+    complete chunks of other types are dropped rather than rejected.
+    """
     if not data.startswith(b"MThd") or len(data) < _HEADER.size:
         raise MidiImportError("Not a Standard MIDI File (missing or truncated MThd header)")
     _, header_size, kind, count, _ = _HEADER.unpack_from(data)
@@ -46,15 +52,26 @@ def _validate_container(data: bytes) -> None:
     if header_size < 6 or header_size + 8 > len(data):
         raise MidiImportError("Invalid MIDI header length")
     position = header_size + 8
-    for _ in range(count):
-        if position + _CHUNK.size > len(data):
-            raise MidiImportError("Truncated MIDI track header")
-        tag, track_size = _CHUNK.unpack_from(data, position)
-        position += _CHUNK.size + track_size
-        if tag != b"MTrk" or position > len(data):
+    kept = [data[:position]]
+    tracks = 0
+    while position < len(data):
+        tag = data[position : position + 4]
+        end = position + _CHUNK.size
+        if end <= len(data):
+            tag, chunk_size = _CHUNK.unpack_from(data, position)
+            end += chunk_size
+        is_chunk = end <= len(data) and tag.isascii() and tag.decode().isprintable()
+        if tracks == count and (tag == b"MTrk" or not is_chunk):
+            raise MidiImportError("Unexpected data after the declared MIDI tracks")
+        if not is_chunk:
             raise MidiImportError("Invalid or truncated MIDI track chunk")
-    if position != len(data):
-        raise MidiImportError("Unexpected data after the declared MIDI tracks")
+        if tag == b"MTrk":
+            tracks += 1
+            kept.append(data[position:end])
+        position = end
+    if tracks < count:
+        raise MidiImportError(f"MIDI file declares {count} tracks but contains {tracks}")
+    return b"".join(kept)
 
 
 def _quarter_positions(midi: mido.MidiFile) -> Callable[[int], Fraction]:
@@ -125,6 +142,8 @@ def _to_score(midi: mido.MidiFile) -> Score:
             if msg.type == "end_of_track" and index != len(track) - 1:
                 raise MidiImportError(f"Unexpected events after end of MIDI track {source + 1}")
             if msg.type == "set_tempo":
+                if msg.tempo == 0:
+                    raise MidiImportError(f"Invalid zero tempo in MIDI track {source + 1}")
                 tempo_events.append(
                     TempoEvent(
                         source_track=source,
@@ -135,6 +154,10 @@ def _to_score(midi: mido.MidiFile) -> Score:
                 )
                 continue
             if msg.type == "time_signature":
+                if msg.numerator == 0:
+                    raise MidiImportError(
+                        f"Invalid time signature with numerator 0 in MIDI track {source + 1}"
+                    )
                 signature = TimeSignature(numerator=msg.numerator, denominator=msg.denominator)
                 position = time.fraction()
                 if position in signatures and signatures[position] != signature:
@@ -203,11 +226,14 @@ def _to_score(midi: mido.MidiFile) -> Score:
 
 def import_midi(data: bytes) -> Score:
     """Read a type 0/1 Standard MIDI File; raise MidiImportError on rejected input."""
-    _validate_container(data)
+    data = _midi_tracks_only(data)
     try:
         midi = mido.MidiFile(file=BytesIO(data))
         return _to_score(midi)
     except MidiImportError:
         raise
+    except ValidationError as exc:
+        # The message reaches the producer (FR25), so never pass on Pydantic's report.
+        raise MidiImportError("Invalid MIDI: the file has values a Score cannot hold") from exc
     except (EOFError, OSError, ValueError, IndexError, error) as exc:
         raise MidiImportError(f"Invalid MIDI: {exc or 'truncated MIDI event'}") from exc

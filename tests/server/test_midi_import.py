@@ -150,3 +150,37 @@ def test_rejects_unterminated_note() -> None:
     midi.add_track().append(mido.Message("note_on"))
     with pytest.raises(MidiImportError, match="Unterminated note"):
         import_midi(midi_bytes(midi))
+
+
+def test_skips_chunks_of_unknown_type() -> None:
+    # The SMF specification tells readers to skip chunk types they do not know.
+    data = crossing_example()
+    alien = b"XFIH" + (4).to_bytes(4, "big") + b"info"
+    first_track = 14 + 8 + int.from_bytes(data[18:22], "big")
+    with_aliens = data[:14] + alien + data[14:first_track] + alien + data[first_track:] + alien
+    assert import_midi(with_aliens) == import_midi(data)
+
+
+def test_rejects_missing_declared_track() -> None:
+    data = crossing_example()
+    first_track = 14 + 8 + int.from_bytes(data[18:22], "big")
+    with pytest.raises(MidiImportError, match="declares 2 tracks but contains 1"):
+        import_midi(data[:first_track])
+
+
+@pytest.mark.parametrize(
+    ("message", "reason"),
+    [
+        (mido.MetaMessage("set_tempo", tempo=0), "zero tempo in MIDI track 1"),
+        (
+            mido.MetaMessage("time_signature", numerator=0),
+            "time signature with numerator 0 in MIDI track 1",
+        ),
+    ],
+)
+def test_out_of_range_values_get_a_plain_reason(message: mido.MetaMessage, reason: str) -> None:
+    midi = mido.MidiFile(type=0)
+    midi.add_track().append(message)
+    with pytest.raises(MidiImportError, match=reason) as raised:
+        import_midi(midi_bytes(midi))
+    assert "pydantic" not in str(raised.value)
