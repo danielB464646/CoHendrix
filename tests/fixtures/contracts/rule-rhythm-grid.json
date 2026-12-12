@@ -1,0 +1,10 @@
+{
+  "id": "rule-grid-1",
+  "status": "suggested",
+  "source": "sketch",
+  "type": "rhythm_grid",
+  "step": {
+    "numerator": 1,
+    "denominator": 4
+  }
+}

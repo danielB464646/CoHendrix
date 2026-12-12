@@ -1,0 +1,176 @@
+{
+  "$defs": {
+    "AddedNote": {
+      "additionalProperties": false,
+      "description": "A note the patch adds. The id names it in the diff and in violations.\n\nMIDI event indexes and release fields stay on Score; this object does not\ncarry them.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "track_id": {
+          "minLength": 1,
+          "title": "Track Id",
+          "type": "string"
+        },
+        "pitch": {
+          "maximum": 127,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "integer"
+        },
+        "velocity": {
+          "maximum": 127,
+          "minimum": 1,
+          "title": "Velocity",
+          "type": "integer"
+        },
+        "start": {
+          "$ref": "#/$defs/MusicalTime"
+        },
+        "end": {
+          "$ref": "#/$defs/MusicalTime"
+        }
+      },
+      "required": [
+        "id",
+        "track_id",
+        "pitch",
+        "velocity",
+        "start",
+        "end"
+      ],
+      "title": "AddedNote",
+      "type": "object"
+    },
+    "ChangedNote": {
+      "additionalProperties": false,
+      "description": "A note the patch replaces, named by the id our code assigned (T4).\n\nPitch, velocity, start and end are all present. There is no partial update.\nThe track does not change.",
+      "properties": {
+        "note_id": {
+          "minLength": 1,
+          "title": "Note Id",
+          "type": "string"
+        },
+        "pitch": {
+          "maximum": 127,
+          "minimum": 0,
+          "title": "Pitch",
+          "type": "integer"
+        },
+        "velocity": {
+          "maximum": 127,
+          "minimum": 1,
+          "title": "Velocity",
+          "type": "integer"
+        },
+        "start": {
+          "$ref": "#/$defs/MusicalTime"
+        },
+        "end": {
+          "$ref": "#/$defs/MusicalTime"
+        }
+      },
+      "required": [
+        "note_id",
+        "pitch",
+        "velocity",
+        "start",
+        "end"
+      ],
+      "title": "ChangedNote",
+      "type": "object"
+    },
+    "LockedRegion": {
+      "additionalProperties": false,
+      "description": "Tracks and an inclusive bar range. Bars count from 1.\n\nThe range is contiguous. A note is inside it only when the check in\n`cohendrix.verifier.c1` says so (ARD 3.4).",
+      "properties": {
+        "track_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Track Ids",
+          "type": "array"
+        },
+        "start_bar": {
+          "minimum": 1,
+          "title": "Start Bar",
+          "type": "integer"
+        },
+        "end_bar": {
+          "minimum": 1,
+          "title": "End Bar",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "track_ids",
+        "start_bar",
+        "end_bar"
+      ],
+      "title": "LockedRegion",
+      "type": "object"
+    },
+    "MusicalTime": {
+      "additionalProperties": false,
+      "description": "Exact nonnegative position in MIDI quarter notes, independent of source PPQ.",
+      "properties": {
+        "numerator": {
+          "minimum": 0,
+          "title": "Numerator",
+          "type": "integer"
+        },
+        "denominator": {
+          "exclusiveMinimum": 0,
+          "title": "Denominator",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "title": "MusicalTime",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Provisional draft, not frozen: one patch for one locked region (S1-08, #11).\n\nPending the contract workshop (S1-23, #27) and approval by all four members.\nThe patch may add, remove and change notes only. It has no fields for\ncontrollers, pitch bend, program changes or tempo (ARD 3.4).",
+  "properties": {
+    "region": {
+      "$ref": "#/$defs/LockedRegion"
+    },
+    "added": {
+      "items": {
+        "$ref": "#/$defs/AddedNote"
+      },
+      "title": "Added",
+      "type": "array"
+    },
+    "removed": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Removed",
+      "type": "array"
+    },
+    "changed": {
+      "items": {
+        "$ref": "#/$defs/ChangedNote"
+      },
+      "title": "Changed",
+      "type": "array"
+    }
+  },
+  "required": [
+    "region",
+    "added",
+    "removed",
+    "changed"
+  ],
+  "title": "Patch",
+  "type": "object"
+}

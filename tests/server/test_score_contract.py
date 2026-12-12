@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from tests.server.committed_schema import schema_error_messages, validator_for
 
 from cohendrix.schemas.score import Score
 
@@ -13,8 +14,11 @@ FIXTURES = ROOT / "tests" / "fixtures" / "contracts"
 @pytest.mark.parametrize("filename", ["score-drums.json", "score-crossing-bar.json"])
 def test_examples_validate_and_round_trip(filename: str) -> None:
     payload = (FIXTURES / filename).read_text(encoding="utf-8")
-    score = Score.model_validate_json(payload)
-    assert json.loads(score.model_dump_json()) == json.loads(payload)
+    instance = json.loads(payload)
+    schema = ROOT / "src" / "contracts" / "score.schema.json"
+    assert schema_error_messages(validator_for(schema), instance) == []
+    score = Score.model_validate(instance)
+    assert json.loads(score.model_dump_json()) == instance
 
 
 def test_committed_json_schema_matches_model() -> None:

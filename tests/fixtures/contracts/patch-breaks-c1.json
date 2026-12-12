@@ -1,0 +1,24 @@
+{
+  "region": {
+    "track_ids": ["track-0-10"],
+    "start_bar": 1,
+    "end_bar": 1
+  },
+  "added": [],
+  "removed": [],
+  "changed": [
+    {
+      "note_id": "note-0-4",
+      "pitch": 60,
+      "velocity": 81,
+      "start": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "end": {
+        "numerator": 1,
+        "denominator": 1
+      }
+    }
+  ]
+}

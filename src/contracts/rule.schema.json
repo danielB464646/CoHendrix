@@ -1,0 +1,271 @@
+{
+  "$defs": {
+    "KeyRule": {
+      "additionalProperties": false,
+      "description": "Allowed pitch classes, 0-11 with C = 0. The whole sketch except drum tracks.\n\nA confirmed rule stores one set. The ranked alternatives FR10 shows before\nthe producer picks are not part of this object.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "suggested",
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sketch",
+            "stated_constraint"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "key",
+          "title": "Type",
+          "type": "string"
+        },
+        "pitch_classes": {
+          "items": {
+            "maximum": 11,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "minItems": 1,
+          "title": "Pitch Classes",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "source",
+        "type",
+        "pitch_classes"
+      ],
+      "title": "KeyRule",
+      "type": "object"
+    },
+    "LockedRegionRule": {
+      "additionalProperties": false,
+      "description": "The tracks and bars of one request (Table 9). Not suggested from the sketch.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "suggested",
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sketch",
+            "stated_constraint"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "locked_region",
+          "title": "Type",
+          "type": "string"
+        },
+        "track_ids": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Track Ids",
+          "type": "array"
+        },
+        "start_bar": {
+          "minimum": 1,
+          "title": "Start Bar",
+          "type": "integer"
+        },
+        "end_bar": {
+          "minimum": 1,
+          "title": "End Bar",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "source",
+        "type",
+        "track_ids",
+        "start_bar",
+        "end_bar"
+      ],
+      "title": "LockedRegionRule",
+      "type": "object"
+    },
+    "MusicalTime": {
+      "additionalProperties": false,
+      "description": "Exact nonnegative position in MIDI quarter notes, independent of source PPQ.",
+      "properties": {
+        "numerator": {
+          "minimum": 0,
+          "title": "Numerator",
+          "type": "integer"
+        },
+        "denominator": {
+          "exclusiveMinimum": 0,
+          "title": "Denominator",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "numerator",
+        "denominator"
+      ],
+      "title": "MusicalTime",
+      "type": "object"
+    },
+    "PitchRangeRule": {
+      "additionalProperties": false,
+      "description": "Lowest and highest pitch, inclusive, for one track. Not for drum tracks.\n\nWhether the named track is a drum track is checked later, not by this schema.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "suggested",
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sketch",
+            "stated_constraint"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "pitch_range",
+          "title": "Type",
+          "type": "string"
+        },
+        "track_id": {
+          "minLength": 1,
+          "title": "Track Id",
+          "type": "string"
+        },
+        "lowest": {
+          "maximum": 127,
+          "minimum": 0,
+          "title": "Lowest",
+          "type": "integer"
+        },
+        "highest": {
+          "maximum": 127,
+          "minimum": 0,
+          "title": "Highest",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "source",
+        "type",
+        "track_id",
+        "lowest",
+        "highest"
+      ],
+      "title": "PitchRangeRule",
+      "type": "object"
+    },
+    "RhythmGridRule": {
+      "additionalProperties": false,
+      "description": "A step size for the whole sketch, including drum tracks.\n\nThe step is a duration in quarter notes, the same fractions as Score.\nA 1/16 grid in 4/4 is a step of 1/4. The tolerance is plus or minus 1/8 of the step\n(Table 9) and is not stored: a rule cannot set a different one.",
+      "properties": {
+        "id": {
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "status": {
+          "enum": [
+            "suggested",
+            "confirmed",
+            "rejected"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "sketch",
+            "stated_constraint"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "type": {
+          "const": "rhythm_grid",
+          "title": "Type",
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/MusicalTime"
+        }
+      },
+      "required": [
+        "id",
+        "status",
+        "source",
+        "type",
+        "step"
+      ],
+      "title": "RhythmGridRule",
+      "type": "object"
+    }
+  },
+  "description": "Provisional draft, not frozen: one checkable rule (S1-09, #12).\n\nPending the contract workshop (S1-23, #27) and approval by all four members.\n`type` selects one of the four ARD Table 9 variants.",
+  "discriminator": {
+    "mapping": {
+      "key": "#/$defs/KeyRule",
+      "locked_region": "#/$defs/LockedRegionRule",
+      "pitch_range": "#/$defs/PitchRangeRule",
+      "rhythm_grid": "#/$defs/RhythmGridRule"
+    },
+    "propertyName": "type"
+  },
+  "oneOf": [
+    {
+      "$ref": "#/$defs/LockedRegionRule"
+    },
+    {
+      "$ref": "#/$defs/KeyRule"
+    },
+    {
+      "$ref": "#/$defs/PitchRangeRule"
+    },
+    {
+      "$ref": "#/$defs/RhythmGridRule"
+    }
+  ],
+  "title": "Rule"
+}
