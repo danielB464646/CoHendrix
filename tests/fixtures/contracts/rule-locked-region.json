@@ -1,0 +1,9 @@
+{
+  "id": "rule-region-1",
+  "status": "confirmed",
+  "source": "stated_constraint",
+  "type": "locked_region",
+  "track_ids": ["track-0-1"],
+  "start_bar": 1,
+  "end_bar": 1
+}
