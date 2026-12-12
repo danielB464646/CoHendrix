@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from tests.server.committed_schema import schema_error_messages, validator_for
 
 from cohendrix.schemas.patch import AddedNote, ChangedNote, Patch
 
@@ -20,8 +21,10 @@ VALID = ["patch-valid.json", "patch-breaks-c1.json"]
 @pytest.mark.parametrize("filename", VALID)
 def test_examples_validate_and_round_trip(filename: str) -> None:
     payload = (FIXTURES / filename).read_text(encoding="utf-8")
-    patch = Patch.model_validate_json(payload)
-    assert json.loads(patch.model_dump_json()) == json.loads(payload)
+    instance = json.loads(payload)
+    assert schema_error_messages(validator_for(SCHEMA), instance) == []
+    patch = Patch.model_validate(instance)
+    assert json.loads(patch.model_dump_json()) == instance
 
 
 def test_committed_json_schema_matches_model() -> None:
@@ -48,8 +51,10 @@ def test_patch_is_one_object_of_note_operations() -> None:
 
 def test_invalid_patch_cannot_name_a_tempo_event() -> None:
     payload = (FIXTURES / "patch-invalid-tempo.json").read_text(encoding="utf-8")
+    instance = json.loads(payload)
+    assert schema_error_messages(validator_for(SCHEMA), instance)
     with pytest.raises(ValidationError, match="Extra inputs are not permitted"):
-        Patch.model_validate_json(payload)
+        Patch.model_validate(instance)
 
 
 def test_patch_rejects_a_note_that_ends_before_it_starts_and_repeated_ids() -> None:

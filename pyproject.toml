@@ -16,9 +16,11 @@ dependencies = [
 [dependency-groups]
 dev = [
     "httpx>=0.27",
+    "jsonschema>=4.26.0",
     "mypy>=1.13",
     "pytest>=8.3",
     "ruff>=0.8",
+    "types-jsonschema>=4.26.0.20261006",
 ]
 
 [build-system]
@@ -30,6 +32,7 @@ packages = ["src/server/cohendrix"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/server"]
+pythonpath = ["."]
 addopts = "-ra"
 filterwarnings = [
     # FastAPI's TestClient still wraps httpx; Starlette now warns about that.

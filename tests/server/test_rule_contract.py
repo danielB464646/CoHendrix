@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
+from tests.server.committed_schema import schema_error_messages, validator_for
 
 from cohendrix.schemas.rule import (
     KeyRule,
@@ -29,8 +30,10 @@ EXAMPLES = [
 @pytest.mark.parametrize("filename", EXAMPLES)
 def test_examples_validate_and_round_trip(filename: str) -> None:
     payload = (FIXTURES / filename).read_text(encoding="utf-8")
-    rule = Rule.model_validate_json(payload)
-    assert json.loads(rule.model_dump_json()) == json.loads(payload)
+    instance = json.loads(payload)
+    assert schema_error_messages(validator_for(SCHEMA), instance) == []
+    rule = Rule.model_validate(instance)
+    assert json.loads(rule.model_dump_json()) == instance
 
 
 def test_committed_json_schema_matches_model() -> None:

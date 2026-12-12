@@ -94,6 +94,31 @@ track, position and event order for eventual export. This is not a promise of
 byte-identical re-export. The upload endpoint and MIDI export are separate
 issues (#9 and #15).
 
+### Patch, Rule and the C1 check
+
+Provisional drafts, not frozen. The contract workshop ([#27](https://github.com/danielB464646/CoHendrix/issues/27)) has not agreed them, and each schema still needs approval from all four members.
+
+| Contract | Model | JSON Schema | TypeScript |
+| --- | --- | --- | --- |
+| Patch (S1-08, #11) | [`patch.py`](src/server/cohendrix/schemas/patch.py) | [`patch.schema.json`](src/contracts/patch.schema.json) | [`patch.ts`](src/contracts/patch.ts) |
+| Rule (S1-09, #12) | [`rule.py`](src/server/cohendrix/schemas/rule.py) | [`rule.schema.json`](src/contracts/rule.schema.json) | [`rule.ts`](src/contracts/rule.ts) |
+
+A patch is one edit of one locked region: notes added, note ids removed, and notes changed (new pitch, velocity, start and end). It has no fields for controllers, pitch bend, program changes or tempo (ARD 3.4). Note times use the same quarter-note fractions as Score. Examples, including one patch that breaks C1 and one that names a tempo event, are in [`tests/fixtures/contracts/`](tests/fixtures/contracts/).
+
+A rule is one of the four Table 9 types (locked region, key, pitch range, rhythm grid), with a status (`suggested`, `confirmed`, `rejected`) and a source (`sketch` or `stated_constraint`). The rhythm-grid tolerance is plus or minus 1/8 of the step and is not a field. One example of each type is in the same fixtures folder.
+
+`check_protected_bars(score, patch, region)` in `cohendrix.verifier` is the C1 check (S1-25, #29). It is a pure function: pass or fail, plus the exact violations. A note is inside the region only when it is on a locked track and both starts and ends in the locked bars. A note that ends exactly on the region's end bar line is inside. A note that crosses an edge is protected. Bars count from 1.
+
+Regenerate the Patch and Rule schemas and types the same way as Score:
+
+```sh
+uv run python scripts/export_patch_schema.py
+uv run python scripts/export_rule_schema.py
+npx --yes --package=json-schema-to-typescript@15.0.4 json2ts --cwd src/contracts -i src/contracts/patch.schema.json -o src/contracts/patch.ts
+npx --yes --package=json-schema-to-typescript@15.0.4 json2ts --cwd src/contracts -i src/contracts/rule.schema.json -o src/contracts/rule.ts
+bash scripts/check_contract_types.sh   # fails when any of the three .ts files is stale
+```
+
 ### The LLM
 
 Every LLM call goes through `cohendrix.llm`: build a gateway with `get_llm_gateway(get_settings())` and call `complete(messages, json_schema=..., timeout_s=...)`. It returns the raw reply text with tokens, latency and cost; it raises `LLMTimeoutError` or `LLMError`, and the caller abstains (FR17).
@@ -164,7 +189,7 @@ Add a dependency with `npm install <package>` (or `npm install -D <package>` for
 
 | Check | What it runs |
 | --- | --- |
-| `Server` | `uv sync --locked`, ruff lint and format, mypy, pytest |
+| `Server` | `uv sync --locked`, ruff lint and format, mypy, pytest, then a check that `src/contracts/*.ts` matches the committed JSON Schemas |
 | `Client` | `npm ci`, then `npm run lint`, `npm run typecheck`, `npm test` in `src/client/` |
 | `Docker images (server)` | builds `src/server/Dockerfile` |
 | `Docker images (client)` | builds `src/client/Dockerfile` |
