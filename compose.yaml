@@ -37,6 +37,10 @@ services:
     build:
       context: .
       dockerfile: src/client/Dockerfile
+      # The client bakes these in at build time; the key must match the server's ACCESS_KEY.
+      args:
+        VITE_API_URL: http://localhost:8000
+        VITE_ACCESS_KEY: ${ACCESS_KEY:?set ACCESS_KEY in .env}
     ports:
       - "8080:8080"
     depends_on:
