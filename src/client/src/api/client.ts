@@ -29,6 +29,8 @@ export interface ApiClient {
   uploadSketch(file: File): Promise<Score>
   /** Asks `POST /edits` for one checked patch. Nothing is applied. */
   requestEdit(score: Score, request: EditRequest): Promise<EditResult>
+  /** Turns a Score into a `.mid` file with `POST /exports` (FR20). */
+  exportMidi(score: Score): Promise<Blob>
 }
 
 export interface ApiClientOptions {
@@ -43,10 +45,9 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   // Read lazily, so the app still renders when the variables are missing.
   let config = options.config
 
-  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  async function send(path: string, init: RequestInit): Promise<Response> {
     config ??= readApiConfig()
     const headers = new Headers(init.headers)
-    headers.set('Accept', 'application/json')
     if (config.accessKey) headers.set(ACCESS_KEY_HEADER, config.accessKey)
 
     const response = await doFetch(`${config.baseUrl}${path}`, {
@@ -56,7 +57,11 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
     if (!response.ok) {
       throw new ApiError(response.status, await readDetail(response))
     }
-    return (await response.json()) as T
+    return response
+  }
+
+  async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+    return (await (await send(path, init)).json()) as T
   }
 
   return {
@@ -73,6 +78,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ score, region, text }),
       }),
+    exportMidi: async (score) => {
+      const response = await send('/exports', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(score),
+      })
+      return response.blob()
+    },
   }
 }
 

@@ -8,6 +8,7 @@ import GridPage from './GridPage'
 const abstained: EditResult = {
   outcome: 'abstained',
   patch: null,
+  score: null,
   check: null,
   reason: 'The LLM did not answer in time. Try again.',
   model: null,
@@ -15,12 +16,21 @@ const abstained: EditResult = {
 
 /** An API whose LLM always gives `result`. */
 function stubApi(result: EditResult = abstained) {
-  return { requestEdit: vi.fn(async () => result) }
+  return {
+    requestEdit: vi.fn(async () => result),
+    exportMidi: vi.fn(async () => new Blob(['MThd'])),
+  }
 }
 
 describe('GridPage', () => {
   it('summarises the Score and shows its grid', () => {
-    render(<GridPage score={crossingBarScore} api={stubApi()} />)
+    render(
+      <GridPage
+        onScoreChange={vi.fn()}
+        score={crossingBarScore}
+        api={stubApi()}
+      />,
+    )
     expect(
       screen.getByRole('heading', { level: 2, name: 'Track × bar grid' }),
     ).toBeInTheDocument()
@@ -29,7 +39,7 @@ describe('GridPage', () => {
   })
 
   it('says when no sketch is loaded', () => {
-    render(<GridPage score={null} api={stubApi()} />)
+    render(<GridPage onScoreChange={vi.fn()} score={null} api={stubApi()} />)
     expect(screen.getByText(/^No sketch uploaded yet\./)).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
   })
@@ -60,7 +70,7 @@ describe('GridPage: asking for an edit', () => {
 
   it('sends the region dragged on the grid with the request text', async () => {
     const api = stubApi()
-    render(<GridPage score={score} api={api} />)
+    render(<GridPage onScoreChange={vi.fn()} score={score} api={api} />)
 
     drag(cell(3, 6), cell(2, 4))
     fireEvent.change(request(), { target: { value: '  busier bass  ' } })
@@ -75,7 +85,7 @@ describe('GridPage: asking for an edit', () => {
   })
 
   it('stops marking once the mouse button is released', () => {
-    render(<GridPage score={score} api={stubApi()} />)
+    render(<GridPage onScoreChange={vi.fn()} score={score} api={stubApi()} />)
     drag(cell(1, 1), cell(1, 2))
     fireEvent.pointerEnter(cell(4, 9), { buttons: 0 })
     expect(markedCells()).toBe(2)
@@ -83,7 +93,7 @@ describe('GridPage: asking for an edit', () => {
 
   it('takes the region from the form, with tracks that are apart', async () => {
     const api = stubApi()
-    render(<GridPage score={score} api={api} />)
+    render(<GridPage onScoreChange={vi.fn()} score={score} api={api} />)
 
     fireEvent.click(screen.getByLabelText('Track 4'))
     fireEvent.click(screen.getByLabelText('Track 1'))
@@ -102,7 +112,7 @@ describe('GridPage: asking for an edit', () => {
   })
 
   it('needs both a region and a request', () => {
-    render(<GridPage score={score} api={stubApi()} />)
+    render(<GridPage onScoreChange={vi.fn()} score={score} api={stubApi()} />)
     expect(send()).toBeDisabled()
     fireEvent.change(request(), { target: { value: 'busier' } })
     expect(send()).toBeDisabled()
@@ -113,7 +123,7 @@ describe('GridPage: asking for an edit', () => {
   })
 
   it('refuses a region over 16 bars × 4 tracks and says why (FR25)', () => {
-    render(<GridPage score={score} api={stubApi()} />)
+    render(<GridPage onScoreChange={vi.fn()} score={score} api={stubApi()} />)
     fireEvent.change(request(), { target: { value: 'busier' } })
     drag(cell(1, 1), cell(5, 17))
     expect(screen.getByRole('alert')).toHaveTextContent(
@@ -128,29 +138,79 @@ describe('GridPage: asking for an edit', () => {
     fireEvent.click(send())
   }
 
-  it('says when a checked edit is ready', async () => {
-    const region = { track_ids: ['track-0'], start_bar: 1, end_bar: 1 }
-    const api = stubApi({
-      outcome: 'verified',
-      patch: {
-        region: { ...region, track_ids: ['track-0'] },
-        added: [],
-        removed: ['note-0'],
-        changed: [],
-      },
-      check: { verdict: 'pass', violations: [] },
-      reason: null,
-      model: 'mock',
-    })
-    render(<GridPage score={score} api={api} />)
+  const edited = makeScore(20, 5, [])
+  const verified: EditResult = {
+    outcome: 'verified',
+    patch: {
+      region: { track_ids: ['track-0'], start_bar: 1, end_bar: 1 },
+      added: [],
+      removed: ['note-0'],
+      changed: [],
+    },
+    score: edited,
+    check: { verdict: 'pass', violations: [] },
+    reason: null,
+    model: 'mock',
+  }
+
+  it.each([
+    ['Accept edit', 'Edit accepted.', 1],
+    ['Reject edit', 'Edit rejected.', 0],
+  ])('lists a checked edit and offers: %s', async (button, message, calls) => {
+    const onScoreChange = vi.fn()
+    render(
+      <GridPage
+        score={score}
+        onScoreChange={onScoreChange}
+        api={stubApi(verified)}
+      />,
+    )
     sendRequest()
     expect(screen.getByRole('button', { name: 'Asking…' })).toBeDisabled()
-    expect(
-      await screen.findByText('Edit ready: it touches no protected bar'),
-    ).toBeInTheDocument()
-    expect(
-      screen.getByText('0 added, 1 removed, 0 changed.'),
-    ).toBeInTheDocument()
+    await screen.findByText('Edit ready: it touches no protected bar')
+    expect(screen.getByText('0 added, 1 removed, 0 changed.')).toBeVisible()
+    expect(screen.getByLabelText('Changed notes')).toHaveTextContent(
+      'RemovedTrack 1C4 (60), bar 1 beat 1, length 4, velocity 100',
+    )
+    // Nothing changes before the producer decides.
+    expect(onScoreChange).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: button }))
+    expect(screen.getByRole('status')).toHaveTextContent(message)
+    expect(onScoreChange.mock.calls).toEqual(calls ? [[edited]] : [])
+  })
+
+  it('downloads the current sketch as a .mid file', async () => {
+    const api = stubApi()
+    const createObjectURL = vi.fn(() => 'blob:sketch')
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }),
+    )
+    const click = vi
+      .spyOn(HTMLAnchorElement.prototype, 'click')
+      .mockImplementation(() => {})
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={api} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Export .mid' }))
+    await vi.waitFor(() => expect(click).toHaveBeenCalledOnce())
+    expect(api.exportMidi).toHaveBeenCalledExactlyOnceWith(score)
+    click.mockRestore()
+    vi.unstubAllGlobals()
+  })
+
+  it('says why an export failed', async () => {
+    const exportMidi = vi.fn().mockRejectedValue(new ApiError(422, 'Bad event'))
+    render(
+      <GridPage
+        score={score}
+        onScoreChange={vi.fn()}
+        api={{ ...stubApi(), exportMidi }}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Export .mid' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The export failed: Bad event',
+    )
   })
 
   it('shows a blocked patch with every violation', async () => {
@@ -165,7 +225,7 @@ describe('GridPage: asking for an edit', () => {
       reason: 'The patch touched protected bars, so it was blocked.',
       check: { verdict: 'fail', violations: [violation] },
     })
-    render(<GridPage score={score} api={api} />)
+    render(<GridPage onScoreChange={vi.fn()} score={score} api={api} />)
     sendRequest()
     const alert = await screen.findByRole('alert')
     expect(alert).toHaveTextContent('Nothing was changed')
@@ -174,7 +234,13 @@ describe('GridPage: asking for an edit', () => {
 
   it('shows why the server refused, and allows another try', async () => {
     const requestEdit = vi.fn().mockRejectedValue(new ApiError(422, 'Too big'))
-    render(<GridPage score={score} api={{ requestEdit }} />)
+    render(
+      <GridPage
+        onScoreChange={vi.fn()}
+        score={score}
+        api={{ ...stubApi(), requestEdit }}
+      />,
+    )
     sendRequest()
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'The request failed: Too big',

@@ -4,13 +4,16 @@ import { describeError } from '../api/errors'
 import type { EditRequest, EditResult, Score } from '../api/types'
 import EditOutcome from '../grid/EditOutcome'
 import { emptyRegion } from '../grid/region'
+import ExportButton from '../grid/ExportButton'
 import RequestForm from '../grid/RequestForm'
 import TrackBarGrid from '../grid/TrackBarGrid'
 
 interface GridPageProps {
   /** The uploaded Score, or `null` before a sketch is uploaded. */
   score: Score | null
-  api: Pick<ApiClient, 'requestEdit'>
+  /** Called with the edited Score when the producer accepts an edit. */
+  onScoreChange: (score: Score) => void
+  api: Pick<ApiClient, 'requestEdit' | 'exportMidi'>
 }
 
 type Status =
@@ -18,8 +21,9 @@ type Status =
   | { kind: 'asking' }
   | { kind: 'done'; result: EditResult }
   | { kind: 'error'; message: string }
+  | { kind: 'decided'; message: string }
 
-export default function GridPage({ score, api }: GridPageProps) {
+export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   const [region, setRegion] = useState(emptyRegion)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
@@ -32,6 +36,21 @@ export default function GridPage({ score, api }: GridPageProps) {
     } catch (error) {
       setStatus({ kind: 'error', message: describeError(error) })
     }
+  }
+
+  function handleAccept(edited: Score) {
+    onScoreChange(edited)
+    setStatus({
+      kind: 'decided',
+      message: 'Edit accepted. It is part of the sketch and of the export.',
+    })
+  }
+
+  function handleReject() {
+    setStatus({
+      kind: 'decided',
+      message: 'Edit rejected. The sketch is unchanged.',
+    })
   }
 
   return (
@@ -58,10 +77,19 @@ export default function GridPage({ score, api }: GridPageProps) {
           {status.kind === 'asking' && (
             <p role="status">Asking the LLM. This can take up to a minute.</p>
           )}
-          {status.kind === 'done' && <EditOutcome result={status.result} />}
+          {status.kind === 'done' && (
+            <EditOutcome
+              score={score}
+              result={status.result}
+              onAccept={handleAccept}
+              onReject={handleReject}
+            />
+          )}
+          {status.kind === 'decided' && <p role="status">{status.message}</p>}
           {status.kind === 'error' && (
             <p role="alert">The request failed: {status.message}</p>
           )}
+          <ExportButton score={score} api={api} />
         </>
       ) : (
         <p>No sketch uploaded yet. Upload a MIDI sketch to see its grid.</p>

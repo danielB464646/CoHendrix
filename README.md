@@ -98,8 +98,20 @@ Unterminated notes are rejected rather than given an invented duration.
 
 Tempo events store the original MIDI tempo value. Other non-note events store
 the MIDI message bytes as decoded by `mido` (without delta ticks), with source
-track, position and event order for eventual export. This is not a promise of
-byte-identical re-export. MIDI export is a separate issue (#15).
+track, position and event order for export.
+
+`cohendrix.midi_export.export_midi(score)` writes the `.mid` file (#15), and
+`POST /exports` serves it. Import, export and import again gives an identical
+Score, but not identical bytes. The file uses 480 ticks per quarter note, or a
+multiple when the sketch needs one. If no resolution holds every position (rare),
+positions round to the finest grid.
+
+`cohendrix.patching.apply_patch(score, patch)` applies a checked patch. The patch
+has no MIDI event indexes or release fields, so our code fills them in: a new note
+gets release velocity 64, a changed note keeps its own. `POST /edits` also exports
+the result and reads it back, and abstains if any note came out different. That
+happens when a new note sits inside a longer one of the same pitch, because a MIDI
+release does not say which note it ends.
 
 ### Upload a sketch
 

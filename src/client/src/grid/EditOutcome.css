@@ -1,0 +1,19 @@
+.change-list {
+  overflow-x: auto;
+}
+
+.change-list table {
+  border-collapse: collapse;
+}
+
+.change-list th,
+.change-list td {
+  padding: 0.25rem 0.75rem 0.25rem 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.outcome-actions {
+  display: flex;
+  gap: 0.5rem;
+}
