@@ -62,3 +62,16 @@
   color: #fff;
   background: var(--grid-drums);
 }
+
+.track-bar-grid[data-selectable='true'] td {
+  cursor: cell;
+}
+
+/* Once a region is marked, everything outside it is protected: dim it. */
+.track-bar-grid[data-region='true'] td[data-selected='false'] {
+  opacity: 0.35;
+}
+
+.track-bar-grid td[data-selected='true'] {
+  box-shadow: inset 0 0 0 2px CanvasText;
+}

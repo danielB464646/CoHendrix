@@ -35,7 +35,7 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 
 | # | Item | Status |
 | --- | --- | --- |
-| V1 | Patch and Rule types are generated at `src/contracts/patch.ts` and `src/contracts/rule.ts`, the same way as `score.ts`. Provisional until #27. Each file declares its own `MusicalTime` because each JSON Schema is standalone; alias the import if a client file needs two of them. The client does not import them yet. | Done (provisional) |
+| V1 | Patch and Rule types are generated at `src/contracts/patch.ts` and `src/contracts/rule.ts`, the same way as `score.ts`. Provisional until #27. Each file declares its own `MusicalTime` because each JSON Schema is standalone; alias the import if a client file needs two of them. The client imports `LockedRegion` from `patch.ts` for the edit request (hackathon goal 2). | Done (provisional) |
 | V2 | `CODEOWNERS` lists all four stewards on `src/contracts/`, the schema models, the contract fixtures and the export scripts. GitHub still counts one code-owner approval until branch protection (#7) requires more, so a schema change is not enforced as four approvals yet. | Open with #7 |
 
 ## Team (contract workshop #27)

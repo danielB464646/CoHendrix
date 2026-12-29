@@ -23,7 +23,9 @@ Code on `main` (24 Nov 2026; how to run and check it is in the README):
 - CI on GitHub Actions: `Server`, `Client`, `Docker images (server)`, `Docker images (client)`; the client checks skip until `src/client/` exists (S1-04, #7, open: branch protection on `main` is not set yet).
 - LLM gateway `cohendrix.llm` on LiteLLM, with a mock LLM that tests and CI always use (S1-05, #8, closed).
 
-Web client (Eden), open as stacked PRs: client skeleton (S1-24, #36), app shell and typed API client (S1-15, #37, on top of #36), upload screen (S1-16, #38, on top of #37), track × bar grid (S1-17, on top of #38). Screenshots for slides 6–7 of the 1 Dec deck are in [`deliverables/2026-12-01-alpha-plan/screenshots/`](deliverables/2026-12-01-alpha-plan/screenshots/). How the client depends on the other layers, and what each owner must keep in step, is in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
+Hackathon, 29 Dec 2026: the team works as a mob on one computer today, one goal at a time; the goals are in [`deliverables/2026-12-29-hackathon-goals/`](deliverables/2026-12-29-hackathon-goals/). Goal 1 (upload) runs end to end on `main` with a synthetic 4-track file. Goal 2 (mark a region and write a request) is built in the client; sending the request comes with goal 3.
+
+Web client (Eden), on `main`: client skeleton (S1-24, #36), app shell and typed API client (S1-15, #37), upload screen (S1-16, #38), track × bar grid (S1-17, #39). Screenshots for slides 6–7 of the 1 Dec deck are in [`deliverables/2026-12-01-alpha-plan/screenshots/`](deliverables/2026-12-01-alpha-plan/screenshots/). How the client depends on the other layers, and what each owner must keep in step, is in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 
 The upload endpoint (S1-06, #9) is written against the provisional Score: `POST /sketches` returns the Score, rejects invalid files with the FR25 reason, and checks the deployment access key. Its client contract (header, field, error format, CORS) is settled in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 
@@ -31,7 +33,7 @@ The provisional Score contract and type 0/1 MIDI
 import are on `main`. The Score still needs agreement in #27 and approval
 from all four team members before it is frozen.
 
-Provisional Patch and Rule contracts and the C1 protected-bar check are in the tree (S1-08 #11, S1-09 #12, S1-25 #29, 12 Dec 2026). They are drafts until the contract workshop (#27) and approval by all four members. Contract tests now cover those schemas as well as Score, and CI fails when the generated TypeScript is stale (S1-10 #13). #13 stays open until branch protection on `main` (#7) and the frozen Score (#10) land. The Gemini spike (#17) is still blocked on the API key.
+Provisional Patch and Rule contracts and the C1 protected-bar check are in the tree (S1-08 #11, S1-09 #12, S1-25 #29, 12 Dec 2026). They are drafts until the contract workshop (#27) and approval by all four members. Contract tests now cover those schemas as well as Score, and CI fails when the generated TypeScript is stale (S1-10 #13). #13 stays open until branch protection on `main` (#7) and the frozen Score (#10) land. The team has a Gemini API key since 29 Dec 2026, and first live calls returned patches in the provisional format; the spike (#17) is still open.
 
 - Review deck: [`deliverables/2026-11-10-requirements-review/`](deliverables/2026-11-10-requirements-review/) (`Co-Hendrix_Requirements_Review.pptx`, posted to Slack on 8 Nov 2026; cover date 10 Nov 2026).
 - Markdown extract (stakeholders, UC1–UC4, FR1–FR14, NFRs, risks, Alpha): [`docs/requirements/requirements-review.md`](docs/requirements/requirements-review.md).
@@ -47,7 +49,7 @@ University software-engineering project: a constraint-verified MIDI agent. The c
 ## Open questions
 
 - Phone numbers are blank (proposal v2 slide 2). Student IDs are in the ARD title block (15 Nov 2026).
-- Development LLM is Gemini with a $100 total budget; who holds the API key and billing is TBD.
+- Development LLM is Gemini with a $100 total budget. The key exists (29 Dec 2026); who holds it and the billing is still to be recorded.
 - Owners of the four feature areas (needed before 4 Jan 2027).
 - The advisor's requested changes from the previous meeting (slide 13 of the 1 Dec deck).
 - Semester B start date (the plan assumes 1 Mar 2027).
