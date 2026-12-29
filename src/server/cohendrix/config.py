@@ -21,6 +21,8 @@ class Settings(BaseSettings):
     postgres_password: SecretStr = SecretStr("")
 
     gemini_api_key: SecretStr = SecretStr("")
+    # One key for Claude, Grok, GPT and others (https://openrouter.ai/keys).
+    openrouter_api_key: SecretStr = SecretStr("")
 
     # Deployment access key (NFR17), checked on every route except /health. Empty means
     # the server refuses those routes, so a deployment cannot run open by accident.

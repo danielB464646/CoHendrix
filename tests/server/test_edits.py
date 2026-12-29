@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from cohendrix.api.edits import llm_gateway
+from cohendrix.api.edits import llm_gateways
 from cohendrix.config import Settings, get_settings
 from cohendrix.llm import MockLLMGateway, MockReply
 from cohendrix.main import app
@@ -42,7 +42,7 @@ def no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def use_llm(*replies: MockReply) -> MockLLMGateway:
     gateway = MockLLMGateway(list(replies), timeout_s=0.01)
-    app.dependency_overrides[llm_gateway] = lambda: gateway
+    app.dependency_overrides[llm_gateways] = lambda: lambda _model: gateway
     return gateway
 
 

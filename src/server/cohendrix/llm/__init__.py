@@ -10,6 +10,7 @@ from cohendrix.llm.base import (
     JsonSchema,
     LLMError,
     LLMGateway,
+    LLMRefusedError,
     LLMReply,
     LLMTimeoutError,
     Message,
@@ -20,6 +21,7 @@ __all__ = [
     "JsonSchema",
     "LLMError",
     "LLMGateway",
+    "LLMRefusedError",
     "LLMReply",
     "LLMTimeoutError",
     "Message",
@@ -30,14 +32,17 @@ __all__ = [
 ]
 
 
-def get_llm_gateway(settings: Settings) -> LLMGateway:
+def get_llm_gateway(settings: Settings, model: str | None = None) -> LLMGateway:
+    """The gateway for `model`, or for the default model in the settings."""
     if settings.llm_provider == "litellm":
         # Imported here: LiteLLM is slow to import and the mock does not need it.
         from cohendrix.llm.litellm_gateway import LiteLLMGateway
+        from cohendrix.llm.models import api_key_for
 
+        model = model or settings.llm_model
         return LiteLLMGateway(
-            model=settings.llm_model,
-            api_key=settings.gemini_api_key.get_secret_value(),
+            model=model,
+            api_key=api_key_for(model, settings),
             timeout_s=settings.llm_timeout_s,
             reasoning_effort=settings.llm_reasoning_effort,
         )
