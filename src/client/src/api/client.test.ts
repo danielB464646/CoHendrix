@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ACCESS_KEY_HEADER, ApiError, createApiClient } from './client'
 import { ApiConfigError, readApiConfig } from './config'
+import { drumsScore } from '../test-scores'
 
 const config = { baseUrl: 'http://api.test', accessKey: 'stub-key' }
 
@@ -37,6 +38,30 @@ describe('createApiClient', () => {
     const [url, init] = fetch.mock.calls[0]
     expect(url).toBe('http://api.test/health')
     expect(new Headers(init?.headers).get(ACCESS_KEY_HEADER)).toBe('stub-key')
+  })
+
+  it('sends an edit request with the Score as JSON', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => jsonResponse({}))
+    const client = createApiClient({ config, fetch })
+    const region = {
+      track_ids: ['track-0-1'] as [string],
+      start_bar: 1,
+      end_bar: 1,
+    }
+
+    await client.requestEdit(drumsScore, { region, text: 'busier' })
+
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('http://api.test/edits')
+    expect(init?.method).toBe('POST')
+    expect(new Headers(init?.headers).get('Content-Type')).toBe(
+      'application/json',
+    )
+    expect(JSON.parse(init?.body as string)).toEqual({
+      score: drumsScore,
+      region,
+      text: 'busier',
+    })
   })
 
   it('uploads the sketch as multipart form data', async () => {

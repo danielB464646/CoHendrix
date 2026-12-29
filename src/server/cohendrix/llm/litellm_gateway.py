@@ -17,10 +17,13 @@ logger = logging.getLogger(__name__)
 
 
 class LiteLLMGateway:
-    def __init__(self, model: str, api_key: str, timeout_s: float) -> None:
+    def __init__(
+        self, model: str, api_key: str, timeout_s: float, reasoning_effort: str | None = None
+    ) -> None:
         self.model = model
         self._api_key = api_key
         self.timeout_s = timeout_s
+        self.reasoning_effort = reasoning_effort
 
     def __repr__(self) -> str:
         return f"LiteLLMGateway(model={self.model!r}, timeout_s={self.timeout_s})"
@@ -38,6 +41,8 @@ class LiteLLMGateway:
             "messages": [m.model_dump() for m in messages],
             "timeout": timeout,
         }
+        if self.reasoning_effort:
+            kwargs["reasoning_effort"] = self.reasoning_effort
         if self._api_key:
             kwargs["api_key"] = self._api_key
         if json_schema is not None:

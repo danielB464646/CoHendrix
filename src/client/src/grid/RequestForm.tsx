@@ -7,8 +7,10 @@ interface RequestFormProps {
   score: Score
   region: RegionDraft
   onRegionChange: (region: RegionDraft) => void
-  /** Called with a valid request. Without it, the request cannot be sent yet. */
-  onRequest?: (request: EditRequest) => void
+  /** Called with a valid request. */
+  onRequest: (request: EditRequest) => void
+  /** A request is running; only one at a time. */
+  busy: boolean
 }
 
 // The region as form controls, and the request text (FR2, ARD 3.3). Dragging
@@ -19,6 +21,7 @@ export default function RequestForm({
   region,
   onRegionChange,
   onRequest,
+  busy,
 }: RequestFormProps) {
   const id = useId()
   const [text, setText] = useState('')
@@ -40,7 +43,7 @@ export default function RequestForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (lockedRegion && trimmed) {
-      onRequest?.({ region: lockedRegion, text: trimmed })
+      onRequest({ region: lockedRegion, text: trimmed })
     }
   }
 
@@ -98,10 +101,9 @@ export default function RequestForm({
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
-      <button type="submit" disabled={!onRequest || !lockedRegion || !trimmed}>
-        Ask for an edit
+      <button type="submit" disabled={busy || !lockedRegion || !trimmed}>
+        {busy ? 'Asking…' : 'Ask for an edit'}
       </button>
-      {!onRequest && <p>Sending requests is not connected yet.</p>}
     </form>
   )
 }

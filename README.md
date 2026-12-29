@@ -155,6 +155,8 @@ bash scripts/check_contract_types.sh   # fails when any of the three .ts files i
 
 Every LLM call goes through `cohendrix.llm`: build a gateway with `get_llm_gateway(get_settings())` and call `complete(messages, json_schema=..., timeout_s=...)`. It returns the raw reply text with tokens, latency and cost; it raises `LLMTimeoutError` or `LLMError`, and the caller abstains (FR17).
 
+`POST /edits` (`cohendrix.edit`) uses it: it sends the sketch, the region and the request, parses the reply as a Patch, and returns the patch only if the C1 check passes. Any failure abstains with a reason. If the default model is overloaded (timeouts or 503), set `LLM_MODEL=gemini/gemini-3.5-flash-lite`; keep `LLM_REASONING_EFFORT=medium`, since at lower effort it gets note times wrong.
+
 `LLM_PROVIDER` in `.env` picks the implementation:
 
 - `mock` (the default, and always in tests and CI): plays recorded replies and costs nothing. Point `LLM_MOCK_REPLIES_DIR` at a folder of `*.json` files, played in file-name order, the last one repeating. A file is `{"text": "..."}`, `{"text": "...", "delay_s": 3}` for a slow reply, or `{"fault": "error"}` / `{"fault": "timeout"}`. In tests, build `MockLLMGateway([MockReply(...)])` directly; examples are in `tests/server/fixtures/llm/`.

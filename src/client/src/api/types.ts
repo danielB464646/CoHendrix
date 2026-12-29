@@ -13,13 +13,33 @@ export type {
 } from '../../../contracts/score'
 
 // Provisional too, until the workshop (#27).
-import type { LockedRegion } from '../../../contracts/patch'
-export type { LockedRegion }
+import type { LockedRegion, Patch } from '../../../contracts/patch'
+export type { LockedRegion, Patch }
 
 /** What the producer asks for: one region and a request in English (FR2). */
 export interface EditRequest {
   region: LockedRegion
   text: string
+}
+
+/** One way a patch broke the protected-bars check (C1). */
+export interface Violation {
+  note_id: string | null
+  track_id: string | null
+  bar: number | null
+  reason: string
+}
+
+/**
+ * Response of `POST /edits`: a patch that passed the check, or the reason
+ * nothing was changed. Mirrors `EditResult` in `cohendrix/schemas/edit.py`.
+ */
+export interface EditResult {
+  outcome: 'verified' | 'abstained'
+  patch: Patch | null
+  check: { verdict: 'pass' | 'fail'; violations: Violation[] } | null
+  reason: string | null
+  model: string | null
 }
 
 /** Response of `GET /health` on the server. */

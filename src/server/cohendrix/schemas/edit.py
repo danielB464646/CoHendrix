@@ -1,0 +1,53 @@
+"""One edit request and its result: what `POST /edits` takes and returns."""
+
+from typing import Annotated, Literal, Self
+
+from pydantic import StringConstraints, model_validator
+
+from cohendrix.schemas.base import ContractModel
+from cohendrix.schemas.patch import Patch
+from cohendrix.schemas.region import LockedRegion
+from cohendrix.schemas.score import Score
+from cohendrix.verifier.c1 import C1Result
+
+# Largest region of one request (NFR4, FR25).
+MAX_REGION_BARS = 16
+MAX_REGION_TRACKS = 4
+
+# The upper limit only keeps a runaway request from being sent to the LLM.
+RequestText = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+]
+
+
+class EditRequest(ContractModel):
+    """The sketch, the one region that may change, and the request (FR2).
+
+    The client sends the Score with every request; the server stores nothing yet.
+    """
+
+    score: Score
+    region: LockedRegion
+    text: RequestText
+
+
+class EditResult(ContractModel):
+    """A patch that passed every check, or an abstain with the reason (FR17).
+
+    A patch that failed a check is never returned, so a client cannot apply it.
+    """
+
+    outcome: Literal["verified", "abstained"]
+    patch: Patch | None
+    check: C1Result | None
+    reason: str | None
+    model: str | None
+
+    @model_validator(mode="after")
+    def only_a_verified_patch(self) -> Self:
+        passed = self.check is not None and self.check.verdict == "pass"
+        if self.outcome == "verified" and (self.patch is None or not passed):
+            raise ValueError("a verified result needs a patch that passed the check")
+        if self.outcome == "abstained" and (self.patch is not None or not self.reason):
+            raise ValueError("an abstain has a reason and no patch")
+        return self

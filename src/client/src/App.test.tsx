@@ -8,6 +8,7 @@ const api: ApiClient = {
   mode: 'server',
   getHealth: vi.fn(),
   uploadSketch: vi.fn(async () => drumsScore),
+  requestEdit: vi.fn(),
 }
 
 describe('App', () => {

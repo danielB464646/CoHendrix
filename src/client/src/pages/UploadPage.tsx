@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { ApiError, type ApiClient } from '../api/client'
-import { ApiConfigError } from '../api/config'
+import type { ApiClient } from '../api/client'
+import { describeError } from '../api/errors'
 import type { Score } from '../api/types'
 
 interface UploadPageProps {
@@ -62,12 +62,4 @@ export default function UploadPage({ api, onScoreLoaded }: UploadPageProps) {
       )}
     </section>
   )
-}
-
-function describeError(error: unknown): string {
-  if (error instanceof ApiError) {
-    return error.detail ?? `the server answered with status ${error.status}.`
-  }
-  if (error instanceof ApiConfigError) return error.message
-  return 'the server could not be reached. Check that it is running and try again.'
 }
