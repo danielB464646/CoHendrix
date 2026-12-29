@@ -1,4 +1,5 @@
 import type { Limiter } from 'tone'
+import { drumFor, loadDrums, type Drums } from './drums'
 import { loadPiano, type Piano } from './piano'
 import type { PlayedNote } from './schedule'
 
@@ -20,10 +21,13 @@ type Trigger = (note: PlayedNote, time: number) => void
 const SHORTEST = 0.05
 const LEAD_IN = 0.1
 const PIANO_VOLUME = 6 // decibels
+const DRUMS_VOLUME = 4
+// The limiter lets short peaks through; this keeps them from distorting.
+const HEADROOM = -2
 
 /**
- * Plays notes in the browser (FR21): pianos with recordings, everything else
- * with simple synths. Nothing is recorded.
+ * Plays notes in the browser (FR21): pianos and drums with recordings,
+ * everything else with simple synths. Nothing is recorded.
  */
 export function createPlayer(): Player {
   let tone: Tone | null = null
@@ -31,11 +35,13 @@ export function createPlayer(): Player {
   let releaseSynths = () => {}
   let output: Limiter | null = null
   let piano: Piano | null = null
+  let drums: Drums | null = null
   let run = 0
 
   function releaseAll() {
     releaseSynths()
     piano?.releaseAll()
+    drums?.releaseAll()
   }
 
   function stop() {
@@ -73,25 +79,36 @@ export function createPlayer(): Player {
       await loaded.start()
       if (current !== run) return
       tone = loaded
-      output ??= new loaded.Limiter(-3).toDestination()
+      output ??= new loaded.Limiter(-3).connect(
+        new loaded.Volume(HEADROOM).toDestination(),
+      )
       if (!trigger) {
         ;({ trigger, releaseAll: releaseSynths } = createSynths(loaded, output))
       }
-      if (!piano && notes.some((note) => note.voice === 'piano')) {
-        // Without the recordings the synths play the piano too.
-        const recordings = await loadPiano(
-          loaded,
-          new loaded.Volume(PIANO_VOLUME).connect(output),
-        ).catch(() => null)
-        piano ??= recordings
-        if (current !== run) return
-      }
+      // Loaded when first needed. Without recordings the synths play instead.
+      const has = (voice: PlayedNote['voice']) =>
+        notes.some((note) => note.voice === voice)
+      const volume = (decibels: number) =>
+        new loaded.Volume(decibels).connect(output!)
+      const [pianoSound, drumSounds] = await Promise.all([
+        !piano && has('piano')
+          ? loadPiano(loaded, volume(PIANO_VOLUME)).catch(() => null)
+          : null,
+        !drums && has('drums')
+          ? loadDrums(loaded, volume(DRUMS_VOLUME)).catch(() => null)
+          : null,
+      ])
+      piano ??= pianoSound
+      drums ??= drumSounds
+      if (current !== run) return
 
       const synths = trigger
       const play: Trigger = (note, time) => {
         if (piano && note.voice === 'piano') {
           const length = Math.max(note.duration, SHORTEST)
           piano.play(note.pitch, note.velocity, length, time)
+        } else if (drums && note.voice === 'drums' && drumFor(note.pitch)) {
+          drums.play(note.pitch, note.velocity, time)
         } else synths(note, time)
       }
       const transport = loaded.getTransport()
