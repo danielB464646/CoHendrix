@@ -21,7 +21,7 @@ export function createExampleApiClient(): ApiClient {
       // Loaded on demand, so the example stays out of the main bundle.
       const { default: score } =
         await import('../../../../tests/fixtures/contracts/score-drums.json')
-      return score as Score
+      return { score: score as Score, notice: null }
     },
     requestEdit: async () => {
       throw new ApiError(501, 'Example mode cannot ask the LLM for an edit.')

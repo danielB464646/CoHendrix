@@ -5,7 +5,8 @@ import mido
 import pytest
 
 from cohendrix.instruments import PROGRAM_NAMES
-from cohendrix.midi_import import MidiImportError, import_midi
+from cohendrix.midi_export import export_midi
+from cohendrix.midi_import import MidiImportError, import_midi, read_sketch
 
 
 def midi_bytes(midi: mido.MidiFile) -> bytes:
@@ -146,11 +147,72 @@ def test_rejects_invalid_inputs(data: bytes, reason: str) -> None:
         import_midi(data)
 
 
-def test_rejects_unterminated_note() -> None:
-    midi = mido.MidiFile(type=0)
-    midi.add_track().append(mido.Message("note_on"))
-    with pytest.raises(MidiImportError, match="Unterminated note"):
-        import_midi(midi_bytes(midi))
+def one_track(*events: tuple[str, int, int]) -> bytes:
+    """A type 0 file from (type, pitch, beat) events, ending at beat 8."""
+    midi = mido.MidiFile(type=0, ticks_per_beat=480)
+    track = midi.add_track("Piano")
+    now = 0
+    for kind, pitch, beat in events:
+        track.append(mido.Message(kind, note=pitch, time=(beat - now) * 480))
+        now = beat
+    track.append(mido.MetaMessage("end_of_track", time=(8 - now) * 480))
+    return midi_bytes(midi)
+
+
+def lengths(data: bytes) -> list[tuple[int, float, float]]:
+    return [
+        (note.pitch, float(note.start.fraction()), float(note.end.fraction()))
+        for note in import_midi(data).notes
+    ]
+
+
+def test_unfinished_note_ends_with_its_track() -> None:
+    data = one_track(("note_on", 60, 1), ("note_on", 64, 2), ("note_off", 64, 3))
+    assert lengths(data) == [(60, 1, 8), (64, 2, 3)]
+    assert read_sketch(data).closed_notes == 1
+
+
+def test_unfinished_note_ends_at_the_next_one_and_does_not_shift_later_notes() -> None:
+    data = one_track(
+        ("note_on", 60, 0),
+        ("note_on", 60, 2),
+        ("note_off", 60, 3),
+        ("note_on", 60, 5),
+        ("note_off", 60, 6),
+    )
+    assert lengths(data) == [(60, 0, 2), (60, 2, 3), (60, 5, 6)]
+    assert read_sketch(data).closed_notes == 1
+
+
+def test_closing_one_pitch_leaves_overlaps_of_another_alone() -> None:
+    data = one_track(
+        ("note_on", 60, 0),
+        ("note_on", 60, 1),
+        ("note_on", 72, 1),
+        ("note_off", 60, 2),
+        ("note_off", 60, 3),
+    )
+    assert lengths(data) == [(60, 0, 2), (60, 1, 3), (72, 1, 8)]
+
+
+def test_closed_notes_survive_export_and_a_second_import() -> None:
+    data = one_track(
+        ("note_off", 60, 0),
+        ("note_on", 60, 0),
+        ("note_on", 60, 2),
+        ("note_off", 60, 3),
+        ("note_on", 64, 4),
+        ("note_on", 67, 4),
+    )
+    first = read_sketch(data)
+    again = read_sketch(export_midi(first.score))
+    assert first.closed_notes == 3
+    assert (again.score, again.closed_notes) == (first.score, 0)
+
+
+def test_complete_file_needs_no_closing() -> None:
+    assert read_sketch(drums_example()).closed_notes == 0
+    assert read_sketch(crossing_example()).closed_notes == 0
 
 
 def named_track(name: str, *channels: tuple[int, int | None]) -> bytes:

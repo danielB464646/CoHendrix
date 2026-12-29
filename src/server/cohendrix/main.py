@@ -12,6 +12,7 @@ from cohendrix.api.auth import ACCESS_KEY_HEADER
 from cohendrix.api.edits import router as edits_router
 from cohendrix.api.exports import router as exports_router
 from cohendrix.api.health import router as health_router
+from cohendrix.api.sketches import IMPORT_NOTICE_HEADER
 from cohendrix.api.sketches import router as sketches_router
 from cohendrix.config import get_settings
 from cohendrix.llm import warm_up
@@ -38,6 +39,7 @@ def create_app() -> FastAPI:
         allow_origins=settings.cors_origin_list,
         allow_methods=["GET", "POST"],
         allow_headers=[ACCESS_KEY_HEADER],
+        expose_headers=[IMPORT_NOTICE_HEADER],
     )
     app.include_router(health_router)
     app.include_router(sketches_router)

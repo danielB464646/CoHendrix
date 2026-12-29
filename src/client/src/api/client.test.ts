@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ACCESS_KEY_HEADER, ApiError, createApiClient } from './client'
+import {
+  ACCESS_KEY_HEADER,
+  ApiError,
+  createApiClient,
+  IMPORT_NOTICE_HEADER,
+} from './client'
 import { ApiConfigError, readApiConfig } from './config'
 import { drumsScore } from '../test-scores'
 
@@ -75,6 +80,27 @@ describe('createApiClient', () => {
     expect(url).toBe('http://api.test/sketches')
     expect(init?.method).toBe('POST')
     expect((init?.body as FormData).get('file')).toBeInstanceOf(File)
+  })
+
+  it('returns the Score with the import notice, if there is one', async () => {
+    const plain = jsonResponse(drumsScore)
+    const repaired = jsonResponse(drumsScore)
+    repaired.headers.set(IMPORT_NOTICE_HEADER, '1 note has no end.')
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(plain)
+      .mockResolvedValueOnce(repaired)
+    const client = createApiClient({ config, fetch })
+    const file = new File(['MThd'], 'sketch.mid')
+
+    await expect(client.uploadSketch(file)).resolves.toEqual({
+      score: drumsScore,
+      notice: null,
+    })
+    await expect(client.uploadSketch(file)).resolves.toEqual({
+      score: drumsScore,
+      notice: '1 note has no end.',
+    })
   })
 
   it('turns a rejection into an ApiError with the server reason', async () => {

@@ -7,7 +7,7 @@ import { drumsScore } from './test-scores'
 const api: ApiClient = {
   mode: 'server',
   getHealth: vi.fn(),
-  uploadSketch: vi.fn(async () => drumsScore),
+  uploadSketch: vi.fn(async () => ({ score: drumsScore, notice: null })),
   requestEdit: vi.fn(),
   exportMidi: vi.fn(),
 }
@@ -50,5 +50,19 @@ describe('App', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('2 tracks, 1 bar in 4/4.')).toBeInTheDocument()
     expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText(/no end in the file/)).not.toBeInTheDocument()
+  })
+
+  it('says above the grid what the importer repaired', async () => {
+    const notice = '1 note has no end in the file.'
+    const uploadSketch = vi.fn(async () => ({ score: drumsScore, notice }))
+    render(<App api={{ ...api, uploadSketch }} />)
+
+    fireEvent.change(screen.getByLabelText('MIDI file (.mid)'), {
+      target: { files: [new File(['MThd'], 'sketch.mid')] },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Upload sketch' }))
+
+    expect(await screen.findByText(notice)).toBeInTheDocument()
   })
 })
