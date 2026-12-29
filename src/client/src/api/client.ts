@@ -1,5 +1,5 @@
 import { readApiConfig, type ApiConfig } from './config'
-import type { Health, Score } from './types'
+import type { EditRequest, EditResult, Health, Score } from './types'
 
 /**
  * Header that carries the deployment access key (NFR17). The server checks the
@@ -27,6 +27,8 @@ export interface ApiClient {
   getHealth(): Promise<Health>
   /** Uploads a `.mid` sketch to `POST /sketches` (S1-06) and returns its Score. */
   uploadSketch(file: File): Promise<Score>
+  /** Asks `POST /edits` for one checked patch. Nothing is applied. */
+  requestEdit(score: Score, request: EditRequest): Promise<EditResult>
 }
 
 export interface ApiClientOptions {
@@ -65,6 +67,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       body.append('file', file)
       return request<Score>('/sketches', { method: 'POST', body })
     },
+    requestEdit: (score, { region, text }) =>
+      request<EditResult>('/edits', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score, region, text }),
+      }),
   }
 }
 

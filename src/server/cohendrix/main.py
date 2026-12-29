@@ -1,17 +1,27 @@
 """FastAPI application entry point: `uvicorn cohendrix.main:app`."""
 
 import logging
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from cohendrix import __version__
 from cohendrix.api.auth import ACCESS_KEY_HEADER
+from cohendrix.api.edits import router as edits_router
 from cohendrix.api.health import router as health_router
 from cohendrix.api.sketches import router as sketches_router
 from cohendrix.config import get_settings
+from cohendrix.llm import warm_up
 
 logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI) -> AsyncIterator[None]:
+    warm_up(get_settings())
+    yield
 
 
 def create_app() -> FastAPI:
@@ -21,7 +31,7 @@ def create_app() -> FastAPI:
             "ACCESS_KEY is not set, so uploads will be refused. "
             "Add ACCESS_KEY=dev-key-change-me to .env (see README, 'Run the server')."
         )
-    app = FastAPI(title="Co-Hendrix", version=__version__)
+    app = FastAPI(title="Co-Hendrix", version=__version__, lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
@@ -30,6 +40,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(health_router)
     app.include_router(sketches_router)
+    app.include_router(edits_router)
     return app
 
 

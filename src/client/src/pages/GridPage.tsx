@@ -1,5 +1,8 @@
 import { useState } from 'react'
-import type { EditRequest, Score } from '../api/types'
+import type { ApiClient } from '../api/client'
+import { describeError } from '../api/errors'
+import type { EditRequest, EditResult, Score } from '../api/types'
+import EditOutcome from '../grid/EditOutcome'
 import { emptyRegion } from '../grid/region'
 import RequestForm from '../grid/RequestForm'
 import TrackBarGrid from '../grid/TrackBarGrid'
@@ -7,12 +10,29 @@ import TrackBarGrid from '../grid/TrackBarGrid'
 interface GridPageProps {
   /** The uploaded Score, or `null` before a sketch is uploaded. */
   score: Score | null
-  /** Called when the producer asks for an edit. */
-  onRequest?: (request: EditRequest) => void
+  api: Pick<ApiClient, 'requestEdit'>
 }
 
-export default function GridPage({ score, onRequest }: GridPageProps) {
+type Status =
+  | { kind: 'idle' }
+  | { kind: 'asking' }
+  | { kind: 'done'; result: EditResult }
+  | { kind: 'error'; message: string }
+
+export default function GridPage({ score, api }: GridPageProps) {
   const [region, setRegion] = useState(emptyRegion)
+  const [status, setStatus] = useState<Status>({ kind: 'idle' })
+
+  async function handleRequest(request: EditRequest) {
+    if (!score) return
+    setStatus({ kind: 'asking' })
+    try {
+      const result = await api.requestEdit(score, request)
+      setStatus({ kind: 'done', result })
+    } catch (error) {
+      setStatus({ kind: 'error', message: describeError(error) })
+    }
+  }
 
   return (
     <section aria-labelledby="grid-heading">
@@ -32,8 +52,16 @@ export default function GridPage({ score, onRequest }: GridPageProps) {
             score={score}
             region={region}
             onRegionChange={setRegion}
-            onRequest={onRequest}
+            onRequest={handleRequest}
+            busy={status.kind === 'asking'}
           />
+          {status.kind === 'asking' && (
+            <p role="status">Asking the LLM. This can take up to a minute.</p>
+          )}
+          {status.kind === 'done' && <EditOutcome result={status.result} />}
+          {status.kind === 'error' && (
+            <p role="alert">The request failed: {status.message}</p>
+          )}
         </>
       ) : (
         <p>No sketch uploaded yet. Upload a MIDI sketch to see its grid.</p>

@@ -3,6 +3,8 @@
 Use `get_llm_gateway(settings)`; it returns the mock unless `LLM_PROVIDER=litellm`.
 """
 
+from threading import Thread
+
 from cohendrix.config import Settings
 from cohendrix.llm.base import (
     JsonSchema,
@@ -24,6 +26,7 @@ __all__ = [
     "MockLLMGateway",
     "MockReply",
     "get_llm_gateway",
+    "warm_up",
 ]
 
 
@@ -36,7 +39,14 @@ def get_llm_gateway(settings: Settings) -> LLMGateway:
             model=settings.llm_model,
             api_key=settings.gemini_api_key.get_secret_value(),
             timeout_s=settings.llm_timeout_s,
+            reasoning_effort=settings.llm_reasoning_effort,
         )
     if settings.llm_mock_replies_dir is not None:
         return MockLLMGateway.from_dir(settings.llm_mock_replies_dir, settings.llm_timeout_s)
     return MockLLMGateway([], timeout_s=settings.llm_timeout_s)
+
+
+def warm_up(settings: Settings) -> None:
+    """Import LiteLLM in the background, so the first request does not wait for it."""
+    if settings.llm_provider == "litellm":
+        Thread(target=get_llm_gateway, args=(settings,), daemon=True).start()

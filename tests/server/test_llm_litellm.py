@@ -130,3 +130,16 @@ def test_api_key_never_appears_in_a_response(monkeypatch: pytest.MonkeyPatch) ->
 
     for path in ("/health", "/openapi.json"):
         assert KEY not in client.get(path).text
+
+
+def test_reasoning_effort_from_settings_is_passed_to_litellm(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: dict[str, Any] = {}
+    monkeypatch.setattr(litellm, "completion", fake_completion("{}", seen))
+    monkeypatch.setenv("LLM_PROVIDER", "litellm")
+    monkeypatch.setenv("LLM_REASONING_EFFORT", "low")
+
+    get_llm_gateway(Settings(_env_file=None)).complete(PROMPT)
+
+    assert seen["reasoning_effort"] == "low"
