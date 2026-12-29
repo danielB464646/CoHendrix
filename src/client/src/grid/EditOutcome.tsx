@@ -1,4 +1,6 @@
 import type { EditResult, Score } from '../api/types'
+import PlayButton from '../audio/PlayButton'
+import type { Playback } from '../audio/usePlayback'
 import { listChanges } from './changes'
 import './EditOutcome.css'
 
@@ -6,6 +8,7 @@ interface EditOutcomeProps {
   /** The sketch the edit was asked for. */
   score: Score
   result: EditResult
+  playback: Playback
   onAccept: (edited: Score) => void
   onReject: () => void
 }
@@ -15,11 +18,17 @@ interface EditOutcomeProps {
 export default function EditOutcome({
   score,
   result,
+  playback,
   onAccept,
   onReject,
 }: EditOutcomeProps) {
   const { patch, check, reason, score: edited } = result
   if (result.outcome === 'verified' && patch && edited) {
+    // One more bar on each side, to hear the edit in context (FR21).
+    const bars = {
+      startBar: Math.max(1, patch.region.start_bar - 1),
+      endBar: Math.min(score.bar_count, patch.region.end_bar + 1),
+    }
     return (
       <section aria-labelledby="outcome-heading">
         <div role="status">
@@ -29,6 +38,23 @@ export default function EditOutcome({
             {patch.changed.length} changed.
           </p>
         </div>
+        <p className="outcome-actions">
+          <PlayButton
+            label="Play before"
+            score={score}
+            bars={bars}
+            playback={playback}
+          />
+          <PlayButton
+            label="Play after"
+            score={edited}
+            bars={bars}
+            playback={playback}
+          />
+          <span>
+            Bars {bars.startBar}–{bars.endBar}, all tracks
+          </span>
+        </p>
         <div className="change-list">
           <table aria-label="Changed notes">
             <thead>

@@ -90,7 +90,9 @@ tempo is 500,000 microseconds per quarter (120 BPM).
 Call `cohendrix.midi_import.import_midi(data: bytes)` to get a `Score`, or catch
 `MidiImportError` to report why an input was rejected. The importer reads SMF
 types 0 and 1 and separates channels within a source track (channel numbers are
-1-based). Channel 10 defaults to drums without remapping pitches. Note IDs
+1-based). Channel 10 defaults to drums without remapping pitches.
+A track with no name, or named "untitled", is named after its General MIDI instrument
+(`cohendrix.instruments`), or by number when the file names no instrument. Note IDs
 are assigned deterministically from their original source track and onset
 index; editing code should keep those IDs when a note moves. Repeated,
 overlapping notes on the same channel and pitch are paired oldest first.
@@ -199,7 +201,7 @@ npm run dev       # http://localhost:5173, reloads on save
 
 `docker compose up --build` also builds the client and serves it with nginx on http://localhost:8080.
 
-The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). On the upload page (S1-16) the producer chooses a `.mid` file and uploads it to `POST /sketches`; on success the grid page opens with the returned Score, and on rejection the page shows the server's reason (FR25). The grid page (S1-17) shows the Score as a track × bar grid (`src/grid/`): a row per track (drum tracks marked), a column per bar, and a filled cell where the track has notes in that bar. A note that ends exactly on a bar line does not fill the next bar, as in the Score contract. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
+The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). On the upload page (S1-16) the producer chooses a `.mid` file and uploads it to `POST /sketches`; on success the grid page opens with the returned Score, and on rejection the page shows the server's reason (FR25). The grid page (S1-17) shows the Score as a track × bar grid (`src/grid/`): a row per track (drum tracks marked), a column per bar, and a filled cell where the track has notes in that bar. A note that ends exactly on a bar line does not fill the next bar, as in the Score contract. `src/audio/` plays the sketch, the marked bars, and an edit before and after (FR21) with Tone.js and simple synths, so it will not sound like the DAW. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
 
 **Tests sit next to the components** (`App.tsx` and `App.test.tsx` in `src/client/src/`), not in `tests/`. Vitest and TypeScript resolve React from `src/client/node_modules`, which a file under `tests/` cannot reach. Tests use Vitest with React Testing Library and jsdom; `src/test-setup.ts` adds the jest-dom matchers.
 

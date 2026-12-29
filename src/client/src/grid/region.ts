@@ -25,18 +25,23 @@ export const emptyRegion: RegionDraft = {
   endBar: 1,
 }
 
-/** The rectangle between two cells, whichever corner the drag started from. */
+/**
+ * The rectangle from the cell where the drag started to the one it reached, in
+ * any direction. It stops growing at the largest region of one request.
+ */
 export function regionBetween(
   from: GridCell,
   to: GridCell,
   tracks: Score['tracks'],
 ): RegionDraft {
+  const row = within(to.row, from.row, MAX_REGION_TRACKS)
+  const bar = within(to.bar, from.bar, MAX_REGION_BARS)
   return {
     trackIds: tracks
-      .slice(Math.min(from.row, to.row), Math.max(from.row, to.row) + 1)
+      .slice(Math.min(from.row, row), Math.max(from.row, row) + 1)
       .map((track) => track.id),
-    startBar: Math.min(from.bar, to.bar),
-    endBar: Math.max(from.bar, to.bar),
+    startBar: Math.min(from.bar, bar),
+    endBar: Math.max(from.bar, bar),
   }
 }
 
@@ -52,22 +57,39 @@ export function isInRegion(
   )
 }
 
-/** Why the region is too large for one request, or `null` when it fits. */
-export function regionTooLarge(draft: RegionDraft): string | null {
-  const bars = draft.endBar - draft.startBar + 1
-  if (bars <= MAX_REGION_BARS && draft.trackIds.length <= MAX_REGION_TRACKS) {
-    return null
+/** Moves the first bar, and the last bar with it when it has to follow. */
+export function withStartBar(draft: RegionDraft, startBar: number) {
+  const endBar = Math.max(startBar, draft.endBar)
+  return {
+    ...draft,
+    startBar,
+    endBar: within(endBar, startBar, MAX_REGION_BARS),
   }
-  return (
-    `This region is ${bars} bars × ${draft.trackIds.length} tracks. ` +
-    `One request can change at most ${MAX_REGION_BARS} bars × ${MAX_REGION_TRACKS} tracks.`
-  )
+}
+
+/** Moves the last bar, and the first bar with it when it has to follow. */
+export function withEndBar(draft: RegionDraft, endBar: number) {
+  const startBar = Math.min(endBar, draft.startBar)
+  return {
+    ...draft,
+    startBar: within(startBar, endBar, MAX_REGION_BARS),
+    endBar,
+  }
+}
+
+/** The value closest to `value` in a run of `size` that starts at `anchor`. */
+function within(value: number, anchor: number, size: number): number {
+  return Math.min(Math.max(value, anchor - size + 1), anchor + size - 1)
 }
 
 /** The region in the shape the server expects, or `null` if it is not valid. */
 export function toLockedRegion(draft: RegionDraft): LockedRegion | null {
   const [first, ...rest] = draft.trackIds
-  if (first === undefined || regionTooLarge(draft)) return null
+  const bars = draft.endBar - draft.startBar + 1
+  if (first === undefined) return null
+  if (bars > MAX_REGION_BARS || draft.trackIds.length > MAX_REGION_TRACKS) {
+    return null
+  }
   return {
     track_ids: [first, ...rest],
     start_bar: draft.startBar,

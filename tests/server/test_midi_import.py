@@ -4,6 +4,7 @@ from io import BytesIO
 import mido
 import pytest
 
+from cohendrix.instruments import PROGRAM_NAMES
 from cohendrix.midi_import import MidiImportError, import_midi
 
 
@@ -150,3 +151,36 @@ def test_rejects_unterminated_note() -> None:
     midi.add_track().append(mido.Message("note_on"))
     with pytest.raises(MidiImportError, match="Unterminated note"):
         import_midi(midi_bytes(midi))
+
+
+def named_track(name: str, *channels: tuple[int, int | None]) -> bytes:
+    midi = mido.MidiFile(type=0)
+    track = midi.add_track(name)
+    for channel, program in channels:
+        if program is not None:
+            track.append(mido.Message("program_change", channel=channel, program=program))
+        track.append(mido.Message("note_on", channel=channel, note=60, velocity=80))
+        track.append(mido.Message("note_off", channel=channel, note=60, time=480))
+    return midi_bytes(midi)
+
+
+def test_channels_of_an_untitled_track_are_named_by_instrument() -> None:
+    score = import_midi(named_track("untitled", (0, 73), (1, 33), (9, 32), (15, None)))
+    assert [track.name for track in score.tracks] == [
+        "Flute (ch. 1)",
+        "Fingered Electric Bass (ch. 2)",
+        "Drums (ch. 10)",
+        "Track 1 (ch. 16)",
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"), [("My bass", "My bass"), ("Untitled", "Violin"), ("", "Violin")]
+)
+def test_a_real_track_name_wins_over_the_instrument(name: str, expected: str) -> None:
+    assert import_midi(named_track(name, (0, 40))).tracks[0].name == expected
+
+
+def test_every_general_midi_program_has_a_name() -> None:
+    assert len(set(PROGRAM_NAMES)) == 128
+    assert (PROGRAM_NAMES[0], PROGRAM_NAMES[127]) == ("Acoustic Grand Piano", "Gunshot")

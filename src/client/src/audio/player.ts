@@ -1,0 +1,119 @@
+import type { PlayedNote } from './schedule'
+
+export interface Player {
+  /** Plays the notes, replacing anything already playing. */
+  play(notes: PlayedNote[], onEnd: () => void): Promise<void>
+  stop(): void
+}
+
+type Tone = typeof import('tone')
+type Trigger = (note: PlayedNote, time: number) => void
+
+const SHORTEST = 0.05
+const LEAD_IN = 0.1
+
+/** Plays notes in the browser with simple synths (FR21). Nothing is recorded. */
+export function createPlayer(): Player {
+  let tone: Tone | null = null
+  let trigger: Trigger | null = null
+  let releaseAll = () => {}
+  let run = 0
+
+  function stop() {
+    run += 1
+    if (!tone) return
+    tone.getTransport().stop()
+    tone.getTransport().cancel()
+    releaseAll()
+  }
+
+  return {
+    stop,
+    async play(notes, onEnd) {
+      stop()
+      const current = run
+      // Loaded on the first press, so it stays out of the main bundle.
+      const loaded = await import('tone')
+      await loaded.start()
+      if (current !== run) return
+      tone = loaded
+      if (!trigger) ({ trigger, releaseAll } = createSynths(loaded))
+
+      const play = trigger
+      const transport = loaded.getTransport()
+      transport.position = 0
+      let end = 0
+      for (const note of notes) {
+        transport.schedule((time) => play(note, time), LEAD_IN + note.time)
+        end = Math.max(end, note.time + note.duration)
+      }
+      transport.scheduleOnce(() => {
+        if (current !== run) return
+        stop()
+        onEnd()
+      }, end + 0.5)
+      transport.start()
+    },
+  }
+}
+
+function createSynths(tone: Tone): {
+  trigger: Trigger
+  releaseAll: () => void
+} {
+  const output = new tone.Limiter(-3).toDestination()
+  const lead = new tone.PolySynth(tone.Synth, {
+    oscillator: { type: 'triangle' },
+    envelope: { attack: 0.01, decay: 0.2, sustain: 0.4, release: 0.2 },
+    volume: -14,
+  }).connect(output)
+  const bass = new tone.PolySynth(tone.Synth, {
+    oscillator: { type: 'sawtooth' },
+    envelope: { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.1 },
+    volume: -16,
+  }).connect(output)
+  lead.maxPolyphony = 64
+  const toms = new tone.PolySynth(tone.MembraneSynth, { volume: -8 }).connect(
+    output,
+  )
+  const snare = new tone.NoiseSynth({
+    envelope: { attack: 0.001, decay: 0.15, sustain: 0 },
+    volume: -16,
+  }).connect(output)
+  const highPass = new tone.Filter(7000, 'highpass').connect(output)
+  const cymbal = new tone.NoiseSynth({
+    envelope: { attack: 0.001, decay: 0.05, sustain: 0 },
+    volume: -18,
+  }).connect(highPass)
+
+  // A noise synth plays one hit at a time and rejects two at the same moment.
+  const lastHit = new Map<unknown, number>()
+  function hit(synth: typeof snare, time: number, velocity: number) {
+    if (time <= (lastHit.get(synth) ?? -1) + 0.005) return
+    lastHit.set(synth, time)
+    synth.triggerAttackRelease(0.1, time, velocity)
+  }
+
+  return {
+    trigger({ voice, pitch, velocity, duration }, time) {
+      const length = Math.max(duration, SHORTEST)
+      if (voice !== 'drums') {
+        const synth = voice === 'bass' ? bass : lead
+        const frequency = tone.Frequency(pitch, 'midi').toFrequency()
+        synth.triggerAttackRelease(frequency, length, time, velocity)
+      } else if (pitch >= 37 && pitch <= 40) {
+        hit(snare, time, velocity) // rim, snare, clap
+      } else if ([35, 36, 41, 43, 45, 47, 48, 50].includes(pitch)) {
+        const frequency = pitch <= 36 ? 45 : 60 + (pitch - 41) * 8 // kick, toms
+        toms.triggerAttackRelease(frequency, 0.2, time, velocity)
+      } else {
+        hit(cymbal, time, velocity) // hats, cymbals, percussion
+      }
+    },
+    releaseAll() {
+      lead.releaseAll()
+      bass.releaseAll()
+      toms.releaseAll()
+    },
+  }
+}
