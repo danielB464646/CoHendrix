@@ -23,10 +23,19 @@ from cohendrix.schemas.score import (
 _HEADER = Struct(">4sIHHh")
 _CHUNK = Struct(">4sI")
 _DEFAULT_TEMPO = 500_000
+_RELEASE_VELOCITY = 64  # MIDI's default, for a release the file does not have
 
 
 class MidiImportError(ValueError):
     """A MIDI file could not be represented as a Score; message is user-facing."""
+
+
+@dataclass(frozen=True)
+class ImportedSketch:
+    """A Score, and how many notes the importer had to end itself."""
+
+    score: Score
+    closed_notes: int
 
 
 @dataclass(frozen=True)
@@ -111,7 +120,59 @@ def _instrument(track: mido.MidiTrack, channel: int) -> str | None:
     return None
 
 
-def _to_score(midi: mido.MidiFile) -> Score:
+def _is_onset(msg: mido.Message) -> bool:
+    return bool(msg.type == "note_on" and msg.velocity > 0)
+
+
+def _close_unfinished_notes(track: mido.MidiTrack) -> tuple[list[mido.Message], int]:
+    """Add the releases a track is missing; return its messages and how many were added.
+
+    A note without a release ends at the next onset of its pitch, or at the end of the
+    track. Pairing alone would give it the next note's release, and shift every later
+    note of that pitch. Pitches with a release for every onset are left as they are.
+    """
+    pending: dict[tuple[int, int], int] = defaultdict(int)
+    for msg in track:
+        if msg.type in ("note_on", "note_off"):
+            key = (msg.channel, msg.note)
+            pending[key] = pending[key] + 1 if _is_onset(msg) else max(0, pending[key] - 1)
+    unfinished = {key for key, count in pending.items() if count}
+    if not unfinished:
+        return list(track), 0
+
+    messages: list[mido.Message] = []
+    sounding: set[tuple[int, int]] = set()
+    added = 0
+
+    def release_before(msg: mido.Message, key: tuple[int, int]) -> mido.Message:
+        """Add a release at the time of `msg`; return `msg` to follow it at once."""
+        nonlocal added
+        channel, pitch = key
+        messages.append(
+            mido.Message(
+                "note_off", channel=channel, note=pitch, velocity=_RELEASE_VELOCITY, time=msg.time
+            )
+        )
+        added += 1
+        return msg.copy(time=0)
+
+    for index, msg in enumerate(track):
+        if index == len(track) - 1:
+            for key in sorted(sounding):
+                msg = release_before(msg, key)
+        elif msg.type in ("note_on", "note_off") and (msg.channel, msg.note) in unfinished:
+            key = (msg.channel, msg.note)
+            if not _is_onset(msg):
+                sounding.discard(key)
+            else:
+                if key in sounding:
+                    msg = release_before(msg, key)
+                sounding.add(key)
+        messages.append(msg)
+    return messages, added
+
+
+def _to_score(midi: mido.MidiFile) -> ImportedSketch:
     at = _quarter_positions(midi)
     tracks: list[Track] = []
     notes: list[Note] = []
@@ -119,6 +180,7 @@ def _to_score(midi: mido.MidiFile) -> Score:
     midi_events: list[MidiEvent] = []
     signatures: dict[Fraction, TimeSignature] = {}
     last_tick = 0
+    closed_notes = 0
 
     for source, track in enumerate(midi.tracks):
         if not track or track[-1].type != "end_of_track":
@@ -136,11 +198,13 @@ def _to_score(midi: mido.MidiFile) -> Score:
             for channel in channels
         )
         active: dict[tuple[int, int], deque[_Onset]] = defaultdict(deque)
+        messages, added = _close_unfinished_notes(track)
+        closed_notes += added
         tick = 0
-        for index, msg in enumerate(track):
+        for index, msg in enumerate(messages):
             tick += msg.time
             time = MusicalTime.from_fraction(at(tick))
-            if msg.type == "end_of_track" and index != len(track) - 1:
+            if msg.type == "end_of_track" and index != len(messages) - 1:
                 raise MidiImportError(f"Unexpected events after end of MIDI track {source + 1}")
             if msg.type == "set_tempo":
                 tempo_events.append(
@@ -162,7 +226,7 @@ def _to_score(midi: mido.MidiFile) -> Score:
                 signatures[position] = signature
             if msg.type in ("note_on", "note_off"):
                 key = (msg.channel, msg.note)
-                if msg.type == "note_on" and msg.velocity > 0:
+                if _is_onset(msg):
                     active[key].append(_Onset(time, index, msg.velocity))
                     continue
                 if active[key]:
@@ -192,8 +256,6 @@ def _to_score(midi: mido.MidiFile) -> Score:
                     message_hex=bytes(msg.bytes()).hex(),
                 )
             )
-        if any(active.values()):
-            raise MidiImportError(f"Unterminated note in MIDI track {source + 1}")
         last_tick = max(last_tick, tick)
 
     meter = signatures.get(Fraction(0)) or TimeSignature(numerator=4, denominator=4)
@@ -206,7 +268,7 @@ def _to_score(midi: mido.MidiFile) -> Score:
         key=lambda event: (event.time.fraction(), event.source_track, event.event_index)
     )
     duration = MusicalTime.from_fraction(at(last_tick))
-    return Score(
+    score = Score(
         midi_type=midi.type,
         source_track_count=len(midi.tracks),
         time_signature=meter,
@@ -217,10 +279,16 @@ def _to_score(midi: mido.MidiFile) -> Score:
         midi_events=midi_events,
         bar_count=Score.count_bars(meter, duration, notes),
     )
+    return ImportedSketch(score=score, closed_notes=closed_notes)
 
 
 def import_midi(data: bytes) -> Score:
     """Read a type 0/1 Standard MIDI File; raise MidiImportError on rejected input."""
+    return read_sketch(data).score
+
+
+def read_sketch(data: bytes) -> ImportedSketch:
+    """Like `import_midi`, and also say how many unfinished notes were closed."""
     _validate_container(data)
     try:
         midi = mido.MidiFile(file=BytesIO(data))

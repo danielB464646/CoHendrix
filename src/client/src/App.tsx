@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { createAppApiClient } from './api'
-import type { ApiClient } from './api/client'
+import type { ApiClient, UploadedSketch } from './api/client'
 import type { Score } from './api/types'
 import GridPage from './pages/GridPage'
 import UploadPage from './pages/UploadPage'
@@ -24,9 +24,11 @@ interface AppProps {
 export default function App({ api = defaultApi }: AppProps) {
   const [page, setPage] = useState<Page>('upload')
   const [score, setScore] = useState<Score | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
 
-  function handleScoreLoaded(loaded: Score) {
-    setScore(loaded)
+  function handleSketchLoaded(sketch: UploadedSketch) {
+    setScore(sketch.score)
+    setNotice(sketch.notice)
     setPage('grid')
   }
 
@@ -49,9 +51,12 @@ export default function App({ api = defaultApi }: AppProps) {
       </header>
       <main>
         {page === 'upload' ? (
-          <UploadPage api={api} onScoreLoaded={handleScoreLoaded} />
+          <UploadPage api={api} onSketchLoaded={handleSketchLoaded} />
         ) : (
-          <GridPage score={score} onScoreChange={setScore} api={api} />
+          <>
+            {notice && <p role="status">{notice}</p>}
+            <GridPage score={score} onScoreChange={setScore} api={api} />
+          </>
         )}
       </main>
     </>

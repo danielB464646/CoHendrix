@@ -96,7 +96,9 @@ A track with no name, or named "untitled", is named after its General MIDI instr
 are assigned deterministically from their original source track and onset
 index; editing code should keep those IDs when a note moves. Repeated,
 overlapping notes on the same channel and pitch are paired oldest first.
-Unterminated notes are rejected rather than given an invented duration.
+A note with no release in the file is ended at the next note of the same pitch and
+channel, or at the end of its track, so one bad note does not reject a sketch or change
+the length of later notes. `read_sketch` also returns how many notes were ended this way.
 
 Tempo events store the original MIDI tempo value. Other non-note events store
 the MIDI message bytes as decoded by `mido` (without delta ticks), with source
@@ -134,7 +136,9 @@ curl -H "X-Access-Key: $ACCESS_KEY" -F file=@tests/server/fixtures/midi/drums.mi
 | 422 | Not a MIDI file the Score can represent (FR25), e.g. not a Standard MIDI File, or a time-signature change | the importer's reason, in English |
 | 503 | The server has no `ACCESS_KEY` set | how to fix it |
 
-Errors use FastAPI's `{"detail": "<reason>"}` with `detail` a string. Every route
+Errors use FastAPI's `{"detail": "<reason>"}` with `detail` a string. A 200 has an
+`X-Import-Notice` header when the importer ended unfinished notes; the client shows its
+text above the grid. Every route
 except `GET /health` needs the key. CORS allows the origins in `CORS_ORIGINS`
 (the Vite dev server and the Docker client by default) and the `X-Access-Key`
 header. The key is a shared secret per deployment, sent by the browser, so it

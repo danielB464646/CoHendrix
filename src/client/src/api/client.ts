@@ -7,6 +7,18 @@ import type { EditRequest, EditResult, Health, Score } from './types'
  */
 export const ACCESS_KEY_HEADER = 'X-Access-Key'
 
+/**
+ * Response header that says what the importer repaired in an upload. The server
+ * sets the same header (`IMPORT_NOTICE_HEADER` in `cohendrix/api/sketches.py`).
+ */
+export const IMPORT_NOTICE_HEADER = 'X-Import-Notice'
+
+/** An uploaded sketch, and what the importer had to repair in it, if anything. */
+export interface UploadedSketch {
+  score: Score
+  notice: string | null
+}
+
 /** A request the server answered with a non-2xx status. */
 export class ApiError extends Error {
   readonly status: number
@@ -25,8 +37,8 @@ export interface ApiClient {
   /** `server` calls `VITE_API_URL`; `example` answers locally (S1-16). */
   readonly mode: 'server' | 'example'
   getHealth(): Promise<Health>
-  /** Uploads a `.mid` sketch to `POST /sketches` (S1-06) and returns its Score. */
-  uploadSketch(file: File): Promise<Score>
+  /** Uploads a `.mid` sketch to `POST /sketches` (S1-06). */
+  uploadSketch(file: File): Promise<UploadedSketch>
   /** Asks `POST /edits` for one checked patch. Nothing is applied. */
   requestEdit(score: Score, request: EditRequest): Promise<EditResult>
   /** Turns a Score into a `.mid` file with `POST /exports` (FR20). */
@@ -67,10 +79,14 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
   return {
     mode: 'server',
     getHealth: () => request<Health>('/health'),
-    uploadSketch: (file) => {
+    uploadSketch: async (file) => {
       const body = new FormData()
       body.append('file', file)
-      return request<Score>('/sketches', { method: 'POST', body })
+      const response = await send('/sketches', { method: 'POST', body })
+      return {
+        score: (await response.json()) as Score,
+        notice: response.headers.get(IMPORT_NOTICE_HEADER),
+      }
     },
     requestEdit: (score, { region, text }) =>
       request<EditResult>('/edits', {

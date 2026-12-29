@@ -1,19 +1,18 @@
 import { useState, type FormEvent } from 'react'
-import type { ApiClient } from '../api/client'
+import type { ApiClient, UploadedSketch } from '../api/client'
 import { describeError } from '../api/errors'
-import type { Score } from '../api/types'
 
 interface UploadPageProps {
   api: Pick<ApiClient, 'mode' | 'uploadSketch'>
-  /** Called with the Score the server returned for the uploaded sketch. */
-  onScoreLoaded: (score: Score) => void
+  /** Called with what the server returned for the uploaded sketch. */
+  onSketchLoaded: (sketch: UploadedSketch) => void
 }
 
 type Status =
   { kind: 'idle' } | { kind: 'uploading' } | { kind: 'error'; message: string }
 
 // The producer chooses a .mid file and uploads it to POST /sketches (S1-16).
-export default function UploadPage({ api, onScoreLoaded }: UploadPageProps) {
+export default function UploadPage({ api, onSketchLoaded }: UploadPageProps) {
   const [file, setFile] = useState<File | null>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
   const uploading = status.kind === 'uploading'
@@ -23,9 +22,9 @@ export default function UploadPage({ api, onScoreLoaded }: UploadPageProps) {
     if (!file) return
     setStatus({ kind: 'uploading' })
     try {
-      const score = await api.uploadSketch(file)
+      const sketch = await api.uploadSketch(file)
       setStatus({ kind: 'idle' })
-      onScoreLoaded(score)
+      onSketchLoaded(sketch)
     } catch (error) {
       setStatus({ kind: 'error', message: describeError(error) })
     }
