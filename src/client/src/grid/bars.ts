@@ -32,8 +32,11 @@ export function barSpan(
   return [first, Math.max(first, endsAfter)]
 }
 
+/** Zero-based bar indexes by track ID. */
+export type BarsByTrack = Map<string, Set<number>>
+
 /** For each track ID, the zero-based indexes of the bars that have notes. */
-export function barsWithNotes(score: Score): Map<string, Set<number>> {
+export function barsWithNotes(score: Score): BarsByTrack {
   const lastBar = Math.max(0, score.bar_count - 1)
   const byTrack = new Map<string, Set<number>>(
     score.tracks.map((track) => [track.id, new Set<number>()]),

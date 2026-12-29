@@ -4,9 +4,17 @@ import { describeError } from '../api/errors'
 import type { EditRequest, EditResult, Score } from '../api/types'
 import PlayButton from '../audio/PlayButton'
 import { usePlayback } from '../audio/usePlayback'
+import type { BarsByTrack } from '../grid/bars'
+import { changedBars } from '../grid/changes'
 import EditOutcome from '../grid/EditOutcome'
-import { emptyRegion, MAX_REGION_BARS, MAX_REGION_TRACKS } from '../grid/region'
+import {
+  emptyRegion,
+  MAX_REGION_BARS,
+  MAX_REGION_TRACKS,
+  type RegionDraft,
+} from '../grid/region'
 import ExportButton from '../grid/ExportButton'
+import Playhead from '../grid/Playhead'
 import RequestForm from '../grid/RequestForm'
 import TrackBarGrid from '../grid/TrackBarGrid'
 
@@ -27,16 +35,21 @@ type Status =
 
 export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   const [region, setRegion] = useState(emptyRegion)
+  // Shown from the answer until the next request, unless the edit is rejected.
+  const [changed, setChanged] = useState<BarsByTrack | null>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
   const playback = usePlayback()
 
   async function handleRequest(request: EditRequest) {
     if (!score) return
+    playback.stop()
     setStatus({ kind: 'asking' })
+    setChanged(null)
     try {
       const result = await api.requestEdit(score, request)
       setStatus({ kind: 'done', result })
+      if (result.patch) setChanged(changedBars(score, result.patch))
     } catch (error) {
       setStatus({ kind: 'error', message: describeError(error) })
     }
@@ -53,11 +66,20 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
 
   function handleReject() {
     playback.stop()
+    setChanged(null)
     setStatus({
       kind: 'decided',
       message: 'Edit rejected. The sketch is unchanged.',
     })
   }
+
+  function handleRegionChange(next: RegionDraft) {
+    // What plays must match what is marked.
+    if (playback.active?.id === 'sketch') playback.stop()
+    setRegion(next)
+  }
+
+  const marked = region.trackIds.length > 0
 
   return (
     <section aria-labelledby="grid-heading">
@@ -73,42 +95,60 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
           <TrackBarGrid
             score={score}
             region={region}
-            onRegionChange={setRegion}
-          />
-          {region.trackIds.length > 0 && (
-            <p>
-              Marked: {count(region.endBar - region.startBar + 1, 'bar')} ×{' '}
-              {count(region.trackIds.length, 'track')}.
-            </p>
-          )}
-          <p className="outcome-actions">
-            <PlayButton label="Play sketch" score={score} playback={playback} />
-            {region.trackIds.length > 0 && (
-              <PlayButton
-                label="Play marked bars"
-                score={score}
-                bars={region}
-                playback={playback}
-              />
+            changed={changed}
+            onRegionChange={handleRegionChange}
+          >
+            {playback.active?.id === 'sketch' && (
+              <Playhead getPosition={playback.getPosition} />
             )}
-          </p>
+          </TrackBarGrid>
+          {changed && <p>Green with a dot: the edit changes that bar.</p>}
+          <div className="outcome-actions">
+            <PlayButton
+              id="sketch"
+              what={marked ? 'marked bars' : 'sketch'}
+              score={score}
+              selection={marked ? region : undefined}
+              playback={playback}
+            />
+            {marked ? (
+              <>
+                <span>
+                  Marked: {count(region.endBar - region.startBar + 1, 'bar')} ×{' '}
+                  {count(region.trackIds.length, 'track')}. Only these are
+                  played.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRegionChange(emptyRegion)}
+                >
+                  Clear marking
+                </button>
+              </>
+            ) : (
+              <span>Plays the whole sketch. Mark bars to play only them.</span>
+            )}
+          </div>
           {playback.error && (
             <p role="alert">Playback failed: {playback.error}</p>
           )}
           <RequestForm
             score={score}
             region={region}
-            onRegionChange={setRegion}
+            onRegionChange={handleRegionChange}
             onRequest={handleRequest}
             busy={status.kind === 'asking'}
           />
           {status.kind === 'asking' && (
-            <p role="status">Asking the LLM. This can take up to a minute.</p>
+            <p role="status">
+              Asking the LLM. A good edit can take a few minutes.
+            </p>
           )}
           {status.kind === 'done' && (
             <EditOutcome
               score={score}
               result={status.result}
+              changed={changed}
               playback={playback}
               onAccept={handleAccept}
               onReject={handleReject}

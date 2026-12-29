@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { TempoEvent } from '../api/types'
 import { makeScore } from '../test-scores'
-import { schedulePlayback } from './schedule'
+import { positionAt, schedulePlayback } from './schedule'
 
 function tempo(at: number, microseconds: number): TempoEvent {
   return {
@@ -48,6 +48,17 @@ describe('schedulePlayback', () => {
     ])
   })
 
+  it('plays only the chosen tracks', () => {
+    const score = makeScore(1, 2, [
+      { track: 0, start: 0, end: 1 },
+      { track: 1, start: 1, end: 2 },
+    ])
+    const bars = { startBar: 1, endBar: 1 }
+    expect(
+      times(schedulePlayback(score, { ...bars, trackIds: ['track-1'] })),
+    ).toEqual([[0.5, 0.5]])
+  })
+
   it('gives drums and low notes their own voice', () => {
     const score = makeScore(
       1,
@@ -65,5 +76,24 @@ describe('schedulePlayback', () => {
       'lead',
       'drums',
     ])
+  })
+})
+
+describe('positionAt', () => {
+  it('follows the tempo, from the first chosen bar', () => {
+    const score = {
+      ...makeScore(4, 1, []),
+      // Bar 1 takes 4 s and every later bar 2 s.
+      tempo_events: [tempo(0, 1_000_000), tempo(4, 500_000)],
+    }
+    expect(positionAt(score, 2)).toBeCloseTo(0.5, 4)
+    expect(positionAt(score, 5)).toBeCloseTo(1.5, 4)
+    expect(positionAt(score, 1, { startBar: 3, endBar: 4 })).toBeCloseTo(2.5, 4)
+  })
+
+  it('stays inside the chosen bars', () => {
+    const score = makeScore(4, 1, [])
+    expect(positionAt(score, 99, { startBar: 2, endBar: 2 })).toBeCloseTo(2, 4)
+    expect(positionAt(score, 0)).toBeCloseTo(0, 4)
   })
 })

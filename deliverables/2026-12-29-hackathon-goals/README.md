@@ -9,3 +9,5 @@ One slide with the team's goals for the hackathon (building 96, floor -1). Shown
 Goals 1–5 are the Alpha flow from ARD 5.2. Goals 6–9 are done only if time allows, in that order. Two of them, the run record (7) and the end-to-end CI run with a mock LLM (8), are listed under "Also built" in ARD 5.2, and showing the key (9) is step 2 of its flow; what is not finished today is still owed for the Alpha.
 
 Owners follow the phase 1 layers (ADR 0016). The split of goals 3 and 5 between two members is a proposal.
+
+`demo-sketch.mid` is a short sketch written by the team for trying the app: 8 bars, 4 tracks (bass, chords, lead, drums), 100 BPM.
