@@ -1,5 +1,5 @@
 import type { MusicalTime, Patch, Score, TimeSignature } from '../api/types'
-import { barIndexAt } from './bars'
+import { barIndexAt, barSpan, type BarsByTrack } from './bars'
 
 /** One line of the change list the producer reviews (FR5). */
 export interface NoteChange {
@@ -58,6 +58,32 @@ export function listChanges(score: Score, patch: Patch): NoteChange[] {
     if (note) add('Changed', note.id, note.track_id, note, change)
   }
   return rows.sort((a, b) => a.at - b.at).map((row) => row.change)
+}
+
+/** The bars where the patch changes what is heard, before or after it. */
+export function changedBars(score: Score, patch: Patch): BarsByTrack {
+  const notes = new Map(score.notes.map((note) => [note.id, note]))
+  const byTrack: BarsByTrack = new Map()
+
+  function mark(trackId: string, { start, end }: Pick<Sound, 'start' | 'end'>) {
+    const bars = byTrack.get(trackId) ?? new Set<number>()
+    byTrack.set(trackId, bars)
+    const [first, last] = barSpan(start, end, score.time_signature)
+    for (let bar = first; bar <= last; bar++) bars.add(bar)
+  }
+
+  for (const note of patch.added) mark(note.track_id, note)
+  for (const id of patch.removed) {
+    const note = notes.get(id)
+    if (note) mark(note.track_id, note)
+  }
+  for (const change of patch.changed) {
+    const note = notes.get(change.note_id)
+    if (!note) continue
+    mark(note.track_id, note)
+    mark(note.track_id, change)
+  }
+  return byTrack
 }
 
 function describe(sound: Sound, meter: TimeSignature, isDrum: boolean): string {

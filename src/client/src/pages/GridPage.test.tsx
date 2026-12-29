@@ -60,7 +60,9 @@ describe('GridPage: asking for an edit', () => {
 
   // Not `getByRole`: it is slow on a table of 100 cells.
   function cell(track: number, bar: number): HTMLElement {
-    const rows = screen.getByRole('table').querySelectorAll('tbody tr')
+    // The first table is the grid; the change list may follow it.
+    const [grid] = screen.getAllByRole('table')
+    const rows = grid.querySelectorAll('tbody tr')
     return rows[track - 1].querySelectorAll('td')[bar - 1]
   }
 
@@ -166,31 +168,39 @@ describe('GridPage: asking for an edit', () => {
   }
 
   it.each([
-    ['Accept edit', 'Edit accepted.', 1],
-    ['Reject edit', 'Edit rejected.', 0],
-  ])('lists a checked edit and offers: %s', async (button, message, calls) => {
-    const onScoreChange = vi.fn()
-    render(
-      <GridPage
-        score={score}
-        onScoreChange={onScoreChange}
-        api={stubApi(verified)}
-      />,
-    )
-    sendRequest()
-    expect(screen.getByRole('button', { name: 'Asking…' })).toBeDisabled()
-    await screen.findByText('Edit ready: it touches no protected bar')
-    expect(screen.getByText('0 added, 1 removed, 0 changed.')).toBeVisible()
-    expect(screen.getByLabelText('Changed notes')).toHaveTextContent(
-      'RemovedTrack 1C4 (60), bar 1 beat 1, length 4, velocity 100',
-    )
-    // Nothing changes before the producer decides.
-    expect(onScoreChange).not.toHaveBeenCalled()
+    ['Accept edit', 'Edit accepted.', 1, 'true'],
+    ['Reject edit', 'Edit rejected.', 0, 'false'],
+  ])(
+    'lists a checked edit and offers: %s',
+    async (button, message, calls, stillColored) => {
+      const onScoreChange = vi.fn()
+      render(
+        <GridPage
+          score={score}
+          onScoreChange={onScoreChange}
+          api={stubApi(verified)}
+        />,
+      )
+      sendRequest()
+      expect(screen.getByRole('button', { name: 'Asking…' })).toBeDisabled()
+      await screen.findByText('Edit ready: it touches no protected bar')
+      expect(screen.getByText('0 added, 1 removed, 0 changed.')).toBeVisible()
+      expect(screen.getByLabelText('Changed notes')).toHaveTextContent(
+        'RemovedTrack 1C4 (60), bar 1 beat 1, length 4, velocity 100',
+      )
+      expect(cell(1, 1)).toHaveAttribute('data-changed', 'true')
+      expect(cell(1, 1)).toHaveAccessibleName(/changed by the edit$/)
+      expect(cell(2, 1)).toHaveAttribute('data-changed', 'false')
+      expect(screen.getByText(/^Green with a dot/)).toBeVisible()
+      // Nothing changes before the producer decides.
+      expect(onScoreChange).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: button }))
-    expect(screen.getByRole('status')).toHaveTextContent(message)
-    expect(onScoreChange.mock.calls).toEqual(calls ? [[edited]] : [])
-  })
+      fireEvent.click(screen.getByRole('button', { name: button }))
+      expect(screen.getByRole('status')).toHaveTextContent(message)
+      expect(cell(1, 1)).toHaveAttribute('data-changed', stillColored)
+      expect(onScoreChange.mock.calls).toEqual(calls ? [[edited]] : [])
+    },
+  )
 
   it('plays the sketch, and one press stops it', () => {
     render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)

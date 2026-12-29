@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react'
 import type { Score } from '../api/types'
-import { barsWithNotes } from './bars'
+import { barsWithNotes, type BarsByTrack } from './bars'
 import {
   emptyRegion,
   isInRegion,
@@ -14,6 +14,8 @@ interface TrackBarGridProps {
   score: Score
   /** The region to mark. Nothing is marked while it has no tracks. */
   region?: RegionDraft
+  /** The bars the latest edit changes. */
+  changed?: BarsByTrack | null
   /** Called as the producer drags over cells. Without it the grid is read-only. */
   onRegionChange?: (region: RegionDraft) => void
 }
@@ -25,6 +27,7 @@ interface TrackBarGridProps {
 export default function TrackBarGrid({
   score,
   region = emptyRegion,
+  changed = null,
   onRegionChange,
 }: TrackBarGridProps) {
   const dragStart = useRef<GridCell | null>(null)
@@ -62,6 +65,7 @@ export default function TrackBarGrid({
                 </th>
                 {bars.map((bar) => {
                   const hasNotes = trackBars?.has(bar) ?? false
+                  const isChanged = changed?.get(track.id)?.has(bar) ?? false
                   const selected = isInRegion(region, track.id, bar + 1)
                   const cell = { row, bar: bar + 1 }
                   return (
@@ -69,7 +73,8 @@ export default function TrackBarGrid({
                       key={bar}
                       data-notes={hasNotes}
                       data-selected={selected}
-                      aria-label={`Bar ${bar + 1}: ${hasNotes ? 'notes' : 'empty'}${selected ? ', may change' : ''}`}
+                      data-changed={isChanged}
+                      aria-label={`Bar ${bar + 1}: ${hasNotes ? 'notes' : 'empty'}${selected ? ', may change' : ''}${isChanged ? ', changed by the edit' : ''}`}
                       onPointerDown={(event) => {
                         if (!onRegionChange || event.button !== 0) return
                         event.preventDefault() // no text selection while dragging

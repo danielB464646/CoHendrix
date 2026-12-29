@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { Patch } from '../api/types'
 import { makeScore } from '../test-scores'
-import { listChanges, pitchName, position } from './changes'
+import { changedBars, listChanges, pitchName, position } from './changes'
 
 describe('listChanges', () => {
   it('lists added, removed and changed notes in time order', () => {
@@ -64,6 +64,45 @@ describe('listChanges', () => {
         'C#4 (61), bar 2 beat 2.5, length 0.5, velocity 90',
       ],
     ])
+  })
+})
+
+describe('changedBars', () => {
+  it('marks where notes were and where they are now, per track', () => {
+    const score = makeScore(6, 3, [
+      { track: 0, start: 0, end: 4 }, // moves from bar 1 to bar 3
+      { track: 1, start: 14, end: 18 }, // removed; crosses bars 4 and 5
+      { track: 2, start: 0, end: 1 }, // untouched
+    ])
+    const patch: Patch = {
+      region: { track_ids: ['track-0', 'track-1'], start_bar: 1, end_bar: 6 },
+      added: [
+        {
+          id: 'added-1',
+          track_id: 'track-0',
+          pitch: 60,
+          velocity: 90,
+          start: { numerator: 20, denominator: 1 },
+          end: { numerator: 24, denominator: 1 },
+        },
+      ],
+      removed: ['note-1'],
+      changed: [
+        {
+          note_id: 'note-0',
+          pitch: 60,
+          velocity: 90,
+          start: { numerator: 8, denominator: 1 },
+          end: { numerator: 12, denominator: 1 },
+        },
+      ],
+    }
+    expect(changedBars(score, patch)).toEqual(
+      new Map([
+        ['track-0', new Set([0, 2, 5])],
+        ['track-1', new Set([3, 4])],
+      ]),
+    )
   })
 })
 
