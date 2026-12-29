@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { EditResult } from '../api/types'
+import type { EditResult, KeyEstimate } from '../api/types'
 import { ApiError } from '../api/client'
 import { crossingBarScore, makeScore } from '../test-scores'
 import GridPage from './GridPage'
@@ -37,6 +37,10 @@ const modelList = {
 function stubApi(result: EditResult = abstained) {
   return {
     listModels: vi.fn(async () => modelList),
+    estimateKey: vi.fn(async (): Promise<KeyEstimate> => ({
+      clear: true,
+      keys: ['C major'],
+    })),
     requestEdit: vi.fn(async () => result),
     exportMidi: vi.fn(async () => new Blob(['MThd'])),
   }
@@ -62,6 +66,50 @@ describe('GridPage', () => {
     render(<GridPage onScoreChange={vi.fn()} score={null} api={stubApi()} />)
     expect(screen.getByText(/^No sketch uploaded yet\./)).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+})
+
+describe('GridPage: the key', () => {
+  const page = (api: ReturnType<typeof stubApi>, score = crossingBarScore) => (
+    <GridPage onScoreChange={vi.fn()} score={score} api={api} />
+  )
+
+  it.each<[KeyEstimate, string]>([
+    [{ clear: true, keys: ['E-flat major'] }, 'Key: probably E-flat major.'],
+    [
+      { clear: false, keys: ['C major', 'A minor', 'F major'] },
+      'Key: unclear. Closest: C major, A minor, F major.',
+    ],
+    [{ clear: false, keys: [] }, 'Key: too few notes to tell.'],
+  ])('says %o as "%s"', async (key, text) => {
+    const api = stubApi()
+    api.estimateKey.mockResolvedValue(key)
+    render(page(api))
+    expect(await screen.findByText(text)).toBeInTheDocument()
+  })
+
+  it('asks again for an edited sketch and drops the old key', async () => {
+    const api = stubApi()
+    const { rerender } = render(page(api))
+    await screen.findByText('Key: probably C major.')
+
+    api.estimateKey.mockResolvedValue({ clear: true, keys: ['C minor'] })
+    const edited = { ...crossingBarScore }
+    rerender(page(api, edited))
+    expect(screen.queryByText(/C major/)).not.toBeInTheDocument()
+    expect(
+      await screen.findByText('Key: probably C minor.'),
+    ).toBeInTheDocument()
+    expect(api.estimateKey).toHaveBeenLastCalledWith(edited)
+  })
+
+  it('works without a key when the server cannot give one', async () => {
+    const api = stubApi()
+    api.estimateKey.mockRejectedValue(new ApiError(500, 'Down'))
+    await act(async () => render(page(api)))
+    expect(screen.getByRole('table')).toBeInTheDocument()
+    expect(screen.queryByText(/^Key:/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
 

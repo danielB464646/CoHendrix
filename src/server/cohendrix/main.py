@@ -12,6 +12,7 @@ from cohendrix.api.auth import ACCESS_KEY_HEADER
 from cohendrix.api.edits import router as edits_router
 from cohendrix.api.exports import router as exports_router
 from cohendrix.api.health import router as health_router
+from cohendrix.api.keys import router as keys_router
 from cohendrix.api.models import router as models_router
 from cohendrix.api.sketches import IMPORT_NOTICE_HEADER
 from cohendrix.api.sketches import router as sketches_router
@@ -46,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(sketches_router)
     app.include_router(edits_router)
     app.include_router(models_router)
+    app.include_router(keys_router)
     app.include_router(exports_router)
     return app
 

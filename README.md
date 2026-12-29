@@ -117,6 +117,14 @@ the result and reads it back, and abstains if any note came out different. That
 happens when a new note sits inside a longer one of the same pitch, because a MIDI
 release does not say which note it ends.
 
+### Key of the sketch
+
+`POST /keys` takes a Score and returns its likely key, which the grid page shows above
+the grid: `{"clear": true, "keys": ["E-flat major"]}`. When no key leads clearly, `keys`
+has the three closest ones, best first; with too few notes it is empty. Drums do not
+count. It is one estimate for the whole sketch, it can be wrong, and nothing is checked
+against it (`cohendrix.keys`).
+
 ### Upload a sketch
 
 `POST /sketches` (S1-06) takes a `multipart/form-data` upload with the MIDI file in

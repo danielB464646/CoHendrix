@@ -9,6 +9,7 @@ const api: ApiClient = {
   getHealth: vi.fn(),
   uploadSketch: vi.fn(async () => ({ score: drumsScore, notice: null })),
   listModels: vi.fn(async () => ({ default: '', models: [] })),
+  estimateKey: vi.fn(async () => ({ clear: false, keys: [] })),
   requestEdit: vi.fn(),
   exportMidi: vi.fn(),
 }

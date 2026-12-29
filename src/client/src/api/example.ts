@@ -24,6 +24,9 @@ export function createExampleApiClient(): ApiClient {
       return { score: score as Score, notice: null }
     },
     listModels: async () => ({ default: '', models: [] }),
+    estimateKey: async () => {
+      throw new ApiError(501, 'Example mode cannot estimate the key.')
+    },
     requestEdit: async () => {
       throw new ApiError(501, 'Example mode cannot ask the LLM for an edit.')
     },
