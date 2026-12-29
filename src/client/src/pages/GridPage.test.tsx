@@ -130,14 +130,18 @@ describe('GridPage: asking for an edit', () => {
     expect(send()).toBeDisabled()
   })
 
-  it('refuses a region over 16 bars × 4 tracks and says why (FR25)', () => {
-    render(<GridPage onScoreChange={vi.fn()} score={score} api={stubApi()} />)
+  it('stops marking at 16 bars × 4 tracks and says so (FR25)', () => {
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
+    expect(
+      screen.getByText(/up to 16 bars × 4 tracks in one request/),
+    ).toBeVisible()
+    drag(cell(1, 1), cell(5, 20))
+    expect(markedCells()).toBe(64)
+    expect(screen.getByText('Marked: 16 bars × 4 tracks.')).toBeVisible()
+    expect(screen.getByLabelText('Track 5')).toBeDisabled()
+    expect(screen.getByLabelText('Track 1')).toBeEnabled()
     fireEvent.change(request(), { target: { value: 'busier' } })
-    drag(cell(1, 1), cell(5, 17))
-    expect(screen.getByRole('alert')).toHaveTextContent(
-      'This region is 17 bars × 5 tracks.',
-    )
-    expect(send()).toBeDisabled()
+    expect(send()).toBeEnabled()
   })
 
   function sendRequest() {

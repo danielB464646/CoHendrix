@@ -1,6 +1,12 @@
 import { useId, useState, type FormEvent } from 'react'
 import type { EditRequest, Score } from '../api/types'
-import { regionTooLarge, toLockedRegion, type RegionDraft } from './region'
+import {
+  MAX_REGION_TRACKS,
+  toLockedRegion,
+  withEndBar,
+  withStartBar,
+  type RegionDraft,
+} from './region'
 import './RequestForm.css'
 
 interface RequestFormProps {
@@ -26,7 +32,7 @@ export default function RequestForm({
   const id = useId()
   const [text, setText] = useState('')
   const bars = Array.from({ length: score.bar_count }, (_, index) => index + 1)
-  const tooLarge = regionTooLarge(region)
+  const tracksFull = region.trackIds.length >= MAX_REGION_TRACKS
   const lockedRegion = toLockedRegion(region)
   const trimmed = text.trim()
 
@@ -56,6 +62,7 @@ export default function RequestForm({
             <input
               type="checkbox"
               checked={region.trackIds.includes(track.id)}
+              disabled={tracksFull && !region.trackIds.includes(track.id)}
               onChange={(event) => toggleTrack(track.id, event.target.checked)}
             />
             {track.name || track.id}
@@ -67,11 +74,9 @@ export default function RequestForm({
         <select
           id={`${id}-start`}
           value={region.startBar}
-          onChange={(event) => {
-            const startBar = Number(event.target.value)
-            const endBar = Math.max(startBar, region.endBar)
-            onRegionChange({ ...region, startBar, endBar })
-          }}
+          onChange={(event) =>
+            onRegionChange(withStartBar(region, Number(event.target.value)))
+          }
         >
           {bars.map((bar) => (
             <option key={bar}>{bar}</option>
@@ -81,18 +86,15 @@ export default function RequestForm({
         <select
           id={`${id}-end`}
           value={region.endBar}
-          onChange={(event) => {
-            const endBar = Number(event.target.value)
-            const startBar = Math.min(endBar, region.startBar)
-            onRegionChange({ ...region, startBar, endBar })
-          }}
+          onChange={(event) =>
+            onRegionChange(withEndBar(region, Number(event.target.value)))
+          }
         >
           {bars.map((bar) => (
             <option key={bar}>{bar}</option>
           ))}
         </select>
       </div>
-      {tooLarge && <p role="alert">{tooLarge}</p>}
       <label htmlFor={`${id}-text`}>What should change?</label>
       <textarea
         id={`${id}-text`}

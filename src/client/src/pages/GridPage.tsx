@@ -5,7 +5,7 @@ import type { EditRequest, EditResult, Score } from '../api/types'
 import PlayButton from '../audio/PlayButton'
 import { usePlayback } from '../audio/usePlayback'
 import EditOutcome from '../grid/EditOutcome'
-import { emptyRegion } from '../grid/region'
+import { emptyRegion, MAX_REGION_BARS, MAX_REGION_TRACKS } from '../grid/region'
 import ExportButton from '../grid/ExportButton'
 import RequestForm from '../grid/RequestForm'
 import TrackBarGrid from '../grid/TrackBarGrid'
@@ -66,13 +66,21 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
         <>
           <p>{summarise(score)}</p>
           <p>
-            Drag over the bars that may change. Everything else is protected.
+            Drag over the bars that may change, up to {MAX_REGION_BARS} bars ×{' '}
+            {MAX_REGION_TRACKS} tracks in one request. Everything else is
+            protected.
           </p>
           <TrackBarGrid
             score={score}
             region={region}
             onRegionChange={setRegion}
           />
+          {region.trackIds.length > 0 && (
+            <p>
+              Marked: {count(region.endBar - region.startBar + 1, 'bar')} ×{' '}
+              {count(region.trackIds.length, 'track')}.
+            </p>
+          )}
           <p className="outcome-actions">
             <PlayButton label="Play sketch" score={score} playback={playback} />
             {region.trackIds.length > 0 && (
