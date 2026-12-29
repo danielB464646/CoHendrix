@@ -5,6 +5,7 @@
   --grid-changed: #1f8a4c;
   overflow-x: auto;
   max-width: 100%;
+  position: relative;
 }
 
 .track-bar-grid {
@@ -43,8 +44,10 @@
 }
 
 .track-bar-grid td {
-  min-width: 2rem;
-  height: 1.75rem;
+  position: relative;
+  min-width: 4rem;
+  height: 3rem;
+  padding: 0;
 }
 
 .track-bar-grid td[data-notes='true'] {
@@ -82,11 +85,33 @@
 .track-bar-grid[data-region] tr[data-drum] td[data-changed='true'] {
   background: var(--grid-changed);
   opacity: 1;
-  text-align: center;
-  color: #fff;
 }
 
 .track-bar-grid td[data-changed='true']::after {
   content: '●';
+  position: absolute;
+  top: 0;
+  right: 0.25rem;
   font-size: 0.625rem;
+  color: #fff;
+  pointer-events: none;
+}
+
+.track-bar-grid td svg {
+  position: absolute;
+  inset: 0.125rem 0;
+  width: 100%;
+  height: calc(100% - 0.25rem);
+  fill: #fff;
+  pointer-events: none; /* the cell handles dragging */
+}
+
+/* Above the cells and below the track names, which stay in place. */
+.playhead {
+  position: absolute;
+  top: 0;
+  left: -1px;
+  width: 2px;
+  background: #ffd23f;
+  pointer-events: none;
 }

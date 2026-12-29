@@ -59,6 +59,33 @@ export function schedulePlayback(score: Score, bars?: BarRange): PlayedNote[] {
   return played.sort((a, b) => a.time - b.time)
 }
 
+/**
+ * The place in the sketch reached `seconds` after playback of `bars` began, in
+ * bars from the start of the sketch: 2.5 is the middle of bar 3.
+ */
+export function positionAt(
+  score: Score,
+  seconds: number,
+  bars?: BarRange,
+): number {
+  const { numerator, denominator } = score.time_signature
+  const barLength = (4 * numerator) / denominator
+  const from = bars ? bars.startBar - 1 : 0
+  const to = bars ? bars.endBar : score.bar_count
+  const toSeconds = tempoMap(score)
+  const target = toSeconds(from * barLength) + Math.max(seconds, 0)
+  // Time only grows along the sketch, so halve the range until it is exact
+  // enough: 20 steps are far below one pixel, whatever the tempo changes.
+  let low = from
+  let high = to
+  for (let step = 0; step < 20; step++) {
+    const middle = (low + high) / 2
+    if (toSeconds(middle * barLength) < target) low = middle
+    else high = middle
+  }
+  return high
+}
+
 /** A function from quarter notes to seconds that follows every tempo change. */
 function tempoMap(score: Score): (quarters: number) => number {
   const changes = score.tempo_events

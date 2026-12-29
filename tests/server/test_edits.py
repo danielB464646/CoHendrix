@@ -35,6 +35,11 @@ def client() -> Iterator[TestClient]:
     app.dependency_overrides.clear()
 
 
+@pytest.fixture(autouse=True)
+def no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("cohendrix.edit.RETRY_WAIT_S", 0)
+
+
 def use_llm(*replies: MockReply) -> MockLLMGateway:
     gateway = MockLLMGateway(list(replies), timeout_s=0.01)
     app.dependency_overrides[llm_gateway] = lambda: gateway
@@ -121,7 +126,8 @@ def test_llm_failures_abstain(client: TestClient, llm_reply: MockReply, reason: 
     assert response.json()["outcome"] == "abstained"
     assert response.json()["patch"] is None
     assert response.json()["reason"] == reason
-    assert len(gateway.calls) == 1
+    # Up to 3 more tries (FR17), except after a timeout, which used up the time.
+    assert len(gateway.calls) == (1 if llm_reply.fault == "timeout" else 4)
 
 
 @pytest.mark.parametrize(
@@ -154,7 +160,7 @@ def test_prompt_separates_editable_from_protected_notes(client: TestClient) -> N
     drums = next(track["id"] for track in SCORE["tracks"] if track["is_drum"])
     ask(client, region={"track_ids": [drums], "start_bar": 1, "end_bar": 1}, text=" more hats ")
 
-    [call] = gateway.calls
+    call = gateway.calls[0]
     prompt = json.loads(call.messages[1].content)
     assert prompt["request"] == "more hats"
     assert prompt["region_start"] == {"numerator": 0, "denominator": 1}
@@ -209,3 +215,58 @@ def test_unreduced_fractions_from_the_llm_are_fine(client: TestClient) -> None:
     }
     use_llm(reply({**VALID, "added": [{**note, **doubled}]}))
     assert ask(client).json()["outcome"] == "verified"
+
+
+def test_a_refused_patch_is_repaired_with_the_reason(client: TestClient) -> None:
+    llm = use_llm(reply({**VALID, "region": {**VALID["region"], "end_bar": 9}}), reply(VALID))
+    assert ask(client).json()["outcome"] == "verified"
+    assert len(llm.calls) == 2
+    repair = llm.calls[1].messages
+    assert [message.role for message in repair] == ["system", "user", "assistant", "user"]
+    assert repair[-1].content.startswith("That patch was refused.")
+
+
+def test_abstains_after_three_repairs(client: TestClient) -> None:
+    llm = use_llm(reply(BREAKS_C1))
+    result = ask(client, region=BREAKS_C1["region"]).json()
+    assert result["outcome"] == "abstained"
+    assert result["check"]["violations"]
+    assert len(llm.calls) == 4
+
+
+def test_an_overloaded_llm_is_tried_again(client: TestClient) -> None:
+    llm = use_llm(MockReply(fault="error"), MockReply(fault="error"), reply(VALID))
+    assert ask(client).json()["outcome"] == "verified"
+    assert len(llm.calls) == 3
+
+
+def test_no_new_call_when_the_time_is_up(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("cohendrix.edit.TIME_BUDGET_S", 0)
+    llm = use_llm(MockReply(fault="error"))
+    assert ask(client).json()["outcome"] == "abstained"
+    assert len(llm.calls) == 1
+
+
+def test_shorter_drum_hits_are_not_an_edit(client: TestClient) -> None:
+    """The producer hears no difference, so it must not be called a ready edit."""
+    drums = {track["id"] for track in SCORE["tracks"] if track["is_drum"]}
+    hit = next(note for note in SCORE["notes"] if note["track_id"] in drums)
+    start = hit["start"]
+    shorter = {
+        "note_id": hit["id"],
+        "pitch": hit["pitch"],
+        "velocity": hit["velocity"],
+        "start": start,
+        "end": {"numerator": start["numerator"] * 64 + 1, "denominator": start["denominator"] * 64},
+    }
+    region = {"track_ids": [hit["track_id"]], "start_bar": 1, "end_bar": 1}
+    patch = {"region": region, "added": [], "removed": [], "changed": [shorter]}
+    use_llm(reply(patch))
+    result = ask(client, region=region).json()
+    assert result["outcome"] == "abstained"
+    assert result["reason"] == "The LLM's edit would not be heard."
+
+    use_llm(reply({**patch, "changed": [{**shorter, "velocity": 1}]}))
+    assert ask(client, region=region).json()["outcome"] == "verified"

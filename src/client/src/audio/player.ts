@@ -4,6 +4,8 @@ export interface Player {
   /** Plays the notes, replacing anything already playing. */
   play(notes: PlayedNote[], onEnd: () => void): Promise<void>
   stop(): void
+  /** Seconds since the first bar began to sound, or `null` when stopped. */
+  elapsed(): number | null
 }
 
 type Tone = typeof import('tone')
@@ -29,6 +31,13 @@ export function createPlayer(): Player {
 
   return {
     stop,
+    elapsed() {
+      const transport = tone?.getTransport()
+      if (!tone || transport?.state !== 'started') return null
+      // What is heard now, not what is being prepared.
+      const now = tone.getContext().immediate()
+      return Math.max(transport.getSecondsAtTime(now) - LEAD_IN, 0)
+    },
     async play(notes, onEnd) {
       stop()
       const current = run

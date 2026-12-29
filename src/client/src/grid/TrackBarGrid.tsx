@@ -1,6 +1,8 @@
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, type ReactNode } from 'react'
 import type { Score } from '../api/types'
 import { barsWithNotes, type BarsByTrack } from './bars'
+import CellNotes from './CellNotes'
+import { notePaths } from './notes'
 import {
   emptyRegion,
   isInRegion,
@@ -18,10 +20,13 @@ interface TrackBarGridProps {
   changed?: BarsByTrack | null
   /** Called as the producer drags over cells. Without it the grid is read-only. */
   onRegionChange?: (region: RegionDraft) => void
+  /** Drawn over the tracks, such as the playhead. */
+  children?: ReactNode
 }
 
 // Track × bar grid (S1-17): a row per track, a column per bar, and a filled
-// cell where the track has notes in that bar. Not a piano roll (challenge T6).
+// cell where the track has notes in that bar, with the notes drawn inside. The
+// notes are for looking only: this is not a piano roll editor (challenge T6).
 // Dragging marks the region a request may change (FR2); RequestForm offers the
 // same choice to the keyboard.
 export default function TrackBarGrid({
@@ -29,9 +34,11 @@ export default function TrackBarGrid({
   region = emptyRegion,
   changed = null,
   onRegionChange,
+  children,
 }: TrackBarGridProps) {
   const dragStart = useRef<GridCell | null>(null)
   const filled = useMemo(() => barsWithNotes(score), [score])
+  const drawings = useMemo(() => notePaths(score), [score])
   const bars = Array.from({ length: score.bar_count }, (_, index) => index)
 
   return (
@@ -57,6 +64,7 @@ export default function TrackBarGrid({
         <tbody>
           {score.tracks.map((track, row) => {
             const trackBars = filled.get(track.id)
+            const trackDrawings = drawings.get(track.id)
             return (
               <tr key={track.id} data-drum={track.is_drum}>
                 <th scope="row">
@@ -65,6 +73,7 @@ export default function TrackBarGrid({
                 </th>
                 {bars.map((bar) => {
                   const hasNotes = trackBars?.has(bar) ?? false
+                  const drawing = trackDrawings?.get(bar)
                   const isChanged = changed?.get(track.id)?.has(bar) ?? false
                   const selected = isInRegion(region, track.id, bar + 1)
                   const cell = { row, bar: bar + 1 }
@@ -88,7 +97,9 @@ export default function TrackBarGrid({
                           regionBetween(dragStart.current, cell, score.tracks),
                         )
                       }}
-                    />
+                    >
+                      {drawing && <CellNotes path={drawing} />}
+                    </td>
                   )
                 })}
               </tr>
@@ -96,6 +107,7 @@ export default function TrackBarGrid({
           })}
         </tbody>
       </table>
+      {children}
     </div>
   )
 }

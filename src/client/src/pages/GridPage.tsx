@@ -9,6 +9,7 @@ import { changedBars } from '../grid/changes'
 import EditOutcome from '../grid/EditOutcome'
 import { emptyRegion, MAX_REGION_BARS, MAX_REGION_TRACKS } from '../grid/region'
 import ExportButton from '../grid/ExportButton'
+import Playhead from '../grid/Playhead'
 import RequestForm from '../grid/RequestForm'
 import TrackBarGrid from '../grid/TrackBarGrid'
 
@@ -66,6 +67,9 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
     })
   }
 
+  // While an edit waits for a decision, the grid draws the sketch with it.
+  const proposed = status.kind === 'done' ? status.result.score : null
+
   return (
     <section aria-labelledby="grid-heading">
       <h2 id="grid-heading">Track × bar grid</h2>
@@ -78,12 +82,21 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             protected.
           </p>
           <TrackBarGrid
-            score={score}
+            score={proposed ?? score}
             region={region}
             changed={changed}
             onRegionChange={setRegion}
-          />
-          {changed && <p>Green with a dot: the edit changes that bar.</p>}
+          >
+            {playback.playing && (
+              <Playhead getPosition={playback.getPosition} />
+            )}
+          </TrackBarGrid>
+          {changed && (
+            <p>
+              Green with a dot: the edit changes that bar. The new notes are
+              shown.
+            </p>
+          )}
           {region.trackIds.length > 0 && (
             <p>
               Marked: {count(region.endBar - region.startBar + 1, 'bar')} ×{' '}

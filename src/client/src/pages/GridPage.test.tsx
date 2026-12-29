@@ -10,6 +10,7 @@ const player = vi.hoisted(() => ({
     async () => {},
   ),
   stop: vi.fn(),
+  elapsed: vi.fn<() => number | null>(() => 3),
 }))
 vi.mock('../audio/player', () => ({ createPlayer: () => player }))
 
@@ -189,6 +190,8 @@ describe('GridPage: asking for an edit', () => {
         'RemovedTrack 1C4 (60), bar 1 beat 1, length 4, velocity 100',
       )
       expect(cell(1, 1)).toHaveAttribute('data-changed', 'true')
+      // The grid draws the proposed sketch, where the only note is gone.
+      expect(cell(1, 1).querySelector('path')).toBeNull()
       expect(cell(1, 1)).toHaveAccessibleName(/changed by the edit$/)
       expect(cell(2, 1)).toHaveAttribute('data-changed', 'false')
       expect(screen.getByText(/^Green with a dot/)).toBeVisible()
@@ -206,7 +209,9 @@ describe('GridPage: asking for an edit', () => {
     render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Play sketch' }))
     expect(player.play.mock.lastCall?.[0]).toHaveLength(1)
+    expect(screen.getByTestId('playhead')).toBeVisible()
     fireEvent.click(screen.getByRole('button', { name: 'Stop (play sketch)' }))
+    expect(screen.queryByTestId('playhead')).not.toBeInTheDocument()
     expect(player.stop).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Play sketch' })).toBeVisible()
   })
