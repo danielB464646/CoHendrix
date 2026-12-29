@@ -23,6 +23,7 @@ export function createExampleApiClient(): ApiClient {
         await import('../../../../tests/fixtures/contracts/score-drums.json')
       return { score: score as Score, notice: null }
     },
+    listModels: async () => ({ default: '', models: [] }),
     requestEdit: async () => {
       throw new ApiError(501, 'Example mode cannot ask the LLM for an edit.')
     },

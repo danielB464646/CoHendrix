@@ -15,7 +15,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from cohendrix.llm import LLMError, LLMGateway, LLMReply, LLMTimeoutError, Message
+from cohendrix.llm import LLMError, LLMGateway, LLMRefusedError, LLMReply, LLMTimeoutError, Message
 from cohendrix.midi_export import export_midi, same_music
 from cohendrix.midi_import import import_midi
 from cohendrix.patching import apply_patch
@@ -113,6 +113,8 @@ def request_edit(request: EditRequest, gateway: LLMGateway) -> EditResult:
             reply = gateway.complete(messages, json_schema=Patch.model_json_schema())
         except LLMTimeoutError:
             return _abstain("The LLM did not answer in time. Try again.")
+        except LLMRefusedError as error:
+            return _abstain(str(error))
         except LLMError:
             # The gateway has logged the details; they are not for the producer.
             failed += 1

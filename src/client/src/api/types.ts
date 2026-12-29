@@ -21,6 +21,14 @@ export type { LockedRegion, Patch }
 export interface EditRequest {
   region: LockedRegion
   text: string
+  /** An id from `GET /models`; the server's default without it (FR24). */
+  model?: string
+}
+
+/** Response of `GET /models`: what the producer can choose from. */
+export interface ModelList {
+  default: string
+  models: { id: string; name: string; family: string }[]
 }
 
 /** One way a patch broke the protected-bars check (C1). */

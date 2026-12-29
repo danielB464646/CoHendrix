@@ -29,6 +29,8 @@ class EditRequest(ContractModel):
     score: Score
     region: LockedRegion
     text: RequestText
+    # One of `GET /models`; the server's default without it (FR24).
+    model: str | None = None
 
 
 class EditResult(ContractModel):

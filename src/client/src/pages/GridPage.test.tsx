@@ -25,9 +25,18 @@ const abstained: EditResult = {
   model: null,
 }
 
+const modelList = {
+  default: 'gemini/a',
+  models: [
+    { id: 'gemini/a', name: 'Gemini A', family: 'Gemini' },
+    { id: 'openrouter/b', name: 'Claude B', family: 'Claude' },
+  ],
+}
+
 /** An API whose LLM always gives `result`. */
 function stubApi(result: EditResult = abstained) {
   return {
+    listModels: vi.fn(async () => modelList),
     requestEdit: vi.fn(async () => result),
     exportMidi: vi.fn(async () => new Blob(['MThd'])),
   }
@@ -214,6 +223,33 @@ describe('GridPage: asking for an edit', () => {
 
   const press = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }))
+
+  it('sends the chosen model with the request (FR24)', async () => {
+    const api = stubApi({ ...verified, model: 'openrouter/b' })
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={api} />)
+    const picker = await screen.findByLabelText('AI model')
+    expect(picker).toHaveValue('gemini/a')
+    fireEvent.change(picker, { target: { value: 'openrouter/b' } })
+    sendRequest()
+    expect(picker).toBeDisabled()
+    expect(await screen.findByText(/Written by Claude B\./)).toBeVisible()
+    expect(api.requestEdit).toHaveBeenCalledExactlyOnceWith(
+      score,
+      expect.objectContaining({ model: 'openrouter/b' }),
+    )
+  })
+
+  it('still sends requests when the models cannot be listed', async () => {
+    const api = {
+      ...stubApi(),
+      listModels: vi.fn().mockRejectedValue(new ApiError(500, 'Down')),
+    }
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={api} />)
+    sendRequest()
+    expect(await screen.findByRole('alert')).toBeVisible()
+    expect(screen.queryByLabelText('AI model')).not.toBeInTheDocument()
+    expect(api.requestEdit).toHaveBeenCalledOnce()
+  })
 
   it('plays, pauses, goes on and stops', () => {
     render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
