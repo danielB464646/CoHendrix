@@ -1,6 +1,6 @@
 import type { MusicalTime, Note, Score } from '../api/types'
 
-/** What plays a note: piano recordings or a simple synth. MIDI holds no sound. */
+/** What plays a note: recordings or a simple synth. MIDI holds no sound. */
 export type Voice = 'piano' | 'lead' | 'bass' | 'drums'
 
 export interface PlayedNote {
