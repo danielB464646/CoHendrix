@@ -7,7 +7,7 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 ## How the client is wired
 
 - **Score types.** `src/client/src/api/types.ts` re-exports the generated types from `src/contracts/score.ts` (type-only import, erased at build time). The client never copies the types. The client Docker build copies `src/contracts/` for `tsc`.
-- **API client.** `src/client/src/api/client.ts`: `getHealth()` → `GET /health`; `uploadSketch(file)` → `POST /sketches`. A non-2xx answer becomes `ApiError { status, detail }`, and the upload screen shows `detail` to the producer.
+- **API client.** `src/client/src/api/client.ts`: `getHealth()` → `GET /health`; `uploadSketch(file)` → `POST /sketches`, which gives the Score and an optional import notice (P9). A non-2xx answer becomes `ApiError { status, detail }`, and the upload screen shows `detail` to the producer.
 - **Configuration.** `VITE_API_URL` (server base URL), `VITE_ACCESS_KEY` (deployment key, NFR17) and `VITE_EXAMPLE_SCORE` (`true` answers uploads locally with an example Score, until S1-06 exists), read at build time from `src/client/.env.local` or Docker build arguments. Both end up in the JavaScript bundle.
 - **CI.** The `Client` job runs on every pull request, so a contract change that breaks the client fails CI on that PR, not later.
 
@@ -17,6 +17,7 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 | --- | --- | --- |
 | P1 | Access key header: the client sends `X-Access-Key: <key>`, and the server checks the same header (`ACCESS_KEY_HEADER` in `src/server/cohendrix/api/auth.py`) against `ACCESS_KEY`. Changing it means changing both files. | Settled (S1-06) |
 | P2 | `POST /sketches` is `multipart/form-data` with the file in a field named `file`, and returns the Score JSON. | Settled (S1-06) |
+| P9 | `POST /sketches` adds the header `X-Import-Notice` when the importer ended notes that have no release in the file. The client shows the text as is, above the grid. CORS must expose the header (`IMPORT_NOTICE_HEADER` in `src/server/cohendrix/api/sketches.py` and `src/client/src/api/client.ts`). | Provisional |
 | P3 | Rejections (FR25: not a valid MIDI file, time-signature change, missing key) come back as FastAPI's `{"detail": "<reason in English>"}`, `detail` a string: 422 for an invalid file, 401 for a missing or wrong key, 413 for a file over 2 MiB, 503 when the server has no key set. The client shows the string as is (NFR16: UI in English). | Settled (S1-06) |
 | P7 | `POST /edits` takes JSON `{score, region, text}` and returns `EditResult` (`src/server/cohendrix/schemas/edit.py`): a verified patch with the patched Score, or an abstain with the reason and the C1 violations. The client's `EditResult` in `src/client/src/api/types.ts` is written by hand, so change both together. The Score travels with each request because the server stores nothing yet. | Provisional (hackathon) |
 | P8 | `POST /exports` takes a Score as JSON and returns the `.mid` bytes (`audio/midi`). Accepting an edit happens in the client: it replaces its Score with the one from `EditResult`. | Provisional (hackathon) |

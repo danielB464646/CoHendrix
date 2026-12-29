@@ -46,6 +46,29 @@ def test_upload_returns_the_score(client: TestClient, midi_file: str, contract: 
     assert response.json() == json.loads((CONTRACTS / contract).read_text(encoding="utf-8"))
 
 
+def test_upload_says_when_it_closed_unfinished_notes(client: TestClient) -> None:
+    midi = mido.MidiFile(type=0)
+    midi.add_track().append(mido.Message("note_on", note=60))
+    data = BytesIO()
+    midi.save(file=data)
+
+    response = client.post(
+        "/sketches",
+        files={"file": ("sketch.mid", data.getvalue(), "audio/midi")},
+        headers={"X-Access-Key": KEY, "Origin": "http://localhost:5173"},
+    )
+
+    assert response.status_code == 200
+    assert response.headers["x-import-notice"].startswith("1 note has no end in the file.")
+    # Without this the browser hides the header from the client.
+    assert response.headers["access-control-expose-headers"] == "X-Import-Notice"
+
+
+def test_upload_of_a_complete_file_has_no_notice(client: TestClient) -> None:
+    response = upload(client, (MIDI / "drums.mid").read_bytes())
+    assert "x-import-notice" not in response.headers
+
+
 def test_file_name_does_not_matter(client: TestClient) -> None:
     response = upload(client, (MIDI / "drums.mid").read_bytes(), name="export.MIDI")
     assert response.status_code == 200

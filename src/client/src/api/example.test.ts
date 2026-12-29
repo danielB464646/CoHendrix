@@ -6,7 +6,7 @@ import { createAppApiClient } from './index'
 describe('createExampleApiClient', () => {
   it('returns the example Score for a MIDI file', async () => {
     const file = new File(['MThd\0\0\0\x06'], 'sketch.mid')
-    const score = await createExampleApiClient().uploadSketch(file)
+    const { score } = await createExampleApiClient().uploadSketch(file)
     expect(score.tracks.length).toBeGreaterThan(0)
     expect(score.bar_count).toBeGreaterThan(0)
   })
