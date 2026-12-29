@@ -32,13 +32,13 @@ class Settings(BaseSettings):
 
     # LLM gateway (S1-05). The mock is the default so nothing spends the budget by accident.
     llm_provider: Literal["mock", "litellm"] = "mock"
-    llm_model: str = "gemini/gemini-3.8-flash"
-    # One call per request for now, so it may use most of the 60 s limit (NFR2). Lower this
-    # when the repair loop adds calls (FR17).
-    llm_timeout_s: float = 45.0
-    # How long the model thinks before it answers. Lower is faster; at "low" the small Gemini
-    # models get note times wrong.
-    llm_reasoning_effort: Literal["low", "medium", "high"] = "medium"
+    llm_model: str = "gemini/gemini-3.5-flash-lite"
+    # Only a guard against a call that hangs. Quality comes before speed for now, so this is
+    # far above the 60 s of NFR2 (ADR 0017).
+    llm_timeout_s: float = 300.0
+    # How long the model thinks before it answers. "high" gave the best edits (ADR 0017); at
+    # "low" the small Gemini models get note times wrong.
+    llm_reasoning_effort: Literal["low", "medium", "high"] = "high"
     llm_mock_replies_dir: Path | None = None
 
     @field_validator("llm_mock_replies_dir", mode="before")

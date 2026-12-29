@@ -169,12 +169,12 @@ bash scripts/check_contract_types.sh   # fails when any of the three .ts files i
 
 Every LLM call goes through `cohendrix.llm`: build a gateway with `get_llm_gateway(get_settings())` and call `complete(messages, json_schema=..., timeout_s=...)`. It returns the raw reply text with tokens, latency and cost; it raises `LLMTimeoutError` or `LLMError`, and the caller abstains (FR17).
 
-`POST /edits` (`cohendrix.edit`) uses it: it sends the sketch, the region and the request, parses the reply as a Patch, and returns the patch only if the C1 check passes, the result survives MIDI export, and the change can be heard (shorter drum hits alone cannot). A refused patch goes back to the LLM with the reason, up to 3 times, and a failed call is tried again within the same 4 calls and 60 s; then the request abstains with a reason. If the default model is overloaded (timeouts or 503), set `LLM_MODEL=gemini/gemini-3.5-flash-lite`; keep `LLM_REASONING_EFFORT=medium`, since at lower effort it gets note times wrong.
+`POST /edits` (`cohendrix.edit`) uses it: it sends the sketch, the region and the request, parses the reply as a Patch, and returns the patch only if the C1 check passes, the result survives MIDI export, and the change can be heard (shorter drum hits alone cannot). A refused patch goes back to the LLM with the reason, up to 3 times, and a failed call is tried again, up to 8 failures; then the request abstains with a reason. There is no total time limit for now, since quality comes before speed (ADR 0017); an edit usually takes 10 to 70 s, and longer when the model is overloaded. The default is `gemini-3.5-flash-lite` with high reasoning, chosen in the [29 Dec comparison](deliverables/2026-12-29-model-comparison/).
 
 `LLM_PROVIDER` in `.env` picks the implementation:
 
 - `mock` (the default, and always in tests and CI): plays recorded replies and costs nothing. Point `LLM_MOCK_REPLIES_DIR` at a folder of `*.json` files, played in file-name order, the last one repeating. A file is `{"text": "..."}`, `{"text": "...", "delay_s": 3}` for a slow reply, or `{"fault": "error"}` / `{"fault": "timeout"}`. In tests, build `MockLLMGateway([MockReply(...)])` directly; examples are in `tests/server/fixtures/llm/`.
-- `litellm`: calls `LLM_MODEL` (for example `gemini/gemini-3.8-flash`) with `GEMINI_API_KEY`. This spends the shared $100 budget (ADR 0015), so use it on purpose. Each call is logged with model, tokens, latency and cost.
+- `litellm`: calls `LLM_MODEL` (for example `gemini/gemini-3.5-flash-lite`) with `GEMINI_API_KEY`. This spends the shared $100 budget (ADR 0015), so use it on purpose. Each call is logged with model, tokens, latency and cost.
 
 ### Checks
 

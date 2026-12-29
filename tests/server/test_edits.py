@@ -126,8 +126,9 @@ def test_llm_failures_abstain(client: TestClient, llm_reply: MockReply, reason: 
     assert response.json()["outcome"] == "abstained"
     assert response.json()["patch"] is None
     assert response.json()["reason"] == reason
-    # Up to 3 more tries (FR17), except after a timeout, which used up the time.
-    assert len(gateway.calls) == (1 if llm_reply.fault == "timeout" else 4)
+    # A refused patch gets 3 repairs (FR17). A failed call is tried longer, and a
+    # timeout, which already waited minutes, not at all.
+    assert len(gateway.calls) == {"timeout": 1, "error": 8}.get(llm_reply.fault or "", 4)
 
 
 @pytest.mark.parametrize(
@@ -240,13 +241,11 @@ def test_an_overloaded_llm_is_tried_again(client: TestClient) -> None:
     assert len(llm.calls) == 3
 
 
-def test_no_new_call_when_the_time_is_up(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("cohendrix.edit.TIME_BUDGET_S", 0)
-    llm = use_llm(MockReply(fault="error"))
-    assert ask(client).json()["outcome"] == "abstained"
-    assert len(llm.calls) == 1
+def test_failed_calls_do_not_use_up_repairs(client: TestClient) -> None:
+    down, bad = MockReply(fault="error"), MockReply(text="[]")
+    llm = use_llm(down, bad, down, bad, down, bad, reply(VALID))
+    assert ask(client).json()["outcome"] == "verified"
+    assert len(llm.calls) == 7
 
 
 def test_shorter_drum_hits_are_not_an_edit(client: TestClient) -> None:

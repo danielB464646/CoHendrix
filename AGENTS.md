@@ -39,6 +39,10 @@ Do not commit raw Slack exports, channel dumps, or other chat logs. Turn that ma
 
 Record each decision in `docs/decisions/` as a numbered ADR (`0001-short-title.md`, then `0002-…`). One decision per file. Use the sections in the template: Context, Options, Decision, Why. A meeting note may mention a decision; the ADR is where it is recorded.
 
+## Current priority: quality before speed
+
+Until the team discusses response time again, get the best possible edits from the LLM and do not trade quality for a shorter wait. Do not apply the 60 s limit (NFR2) or the 4-call limit (NFR5), and do not pick a model, reasoning effort, prompt or context size because it is faster. Protected bars, the checks in code and the LLM budget still apply. See [ADR 0017](docs/decisions/0017-quality-before-speed.md).
+
 ## What not to add
 
 Do not invent product requirements, meeting notes, decisions, or digests. Add a file only when the team has a real source for it. Keep starter text short and replace placeholders when real content exists.

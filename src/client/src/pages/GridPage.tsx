@@ -140,7 +140,9 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             busy={status.kind === 'asking'}
           />
           {status.kind === 'asking' && (
-            <p role="status">Asking the LLM. This can take up to a minute.</p>
+            <p role="status">
+              Asking the LLM. A good edit can take a few minutes.
+            </p>
           )}
           {status.kind === 'done' && (
             <EditOutcome
