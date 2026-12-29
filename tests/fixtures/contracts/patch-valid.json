@@ -1,0 +1,39 @@
+{
+  "region": {
+    "track_ids": ["track-0-1", "track-0-10"],
+    "start_bar": 1,
+    "end_bar": 1
+  },
+  "added": [
+    {
+      "id": "note-added-1",
+      "track_id": "track-0-1",
+      "pitch": 62,
+      "velocity": 70,
+      "start": {
+        "numerator": 2,
+        "denominator": 1
+      },
+      "end": {
+        "numerator": 3,
+        "denominator": 1
+      }
+    }
+  ],
+  "removed": ["note-0-5"],
+  "changed": [
+    {
+      "note_id": "note-0-4",
+      "pitch": 60,
+      "velocity": 90,
+      "start": {
+        "numerator": 0,
+        "denominator": 1
+      },
+      "end": {
+        "numerator": 1,
+        "denominator": 1
+      }
+    }
+  ]
+}

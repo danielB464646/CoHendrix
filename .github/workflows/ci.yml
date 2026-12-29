@@ -54,6 +54,15 @@ jobs:
       - name: Tests
         run: uv run pytest
 
+      # S1-10: the generated TypeScript is a build product of the committed
+      # JSON Schemas. Node is only needed for json-schema-to-typescript.
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Generated contract types are current
+        run: bash scripts/check_contract_types.sh
+
   # Runs once the client exists (S1-24). Its package.json must define the
   # scripts "lint", "typecheck" (tsc --noEmit) and "test", and the lock file
   # is package-lock.json.

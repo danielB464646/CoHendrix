@@ -1,0 +1,11 @@
+{
+  "region": {
+    "track_ids": ["track-0-10"],
+    "start_bar": 1,
+    "end_bar": 1
+  },
+  "added": [],
+  "removed": [],
+  "changed": [],
+  "tempo_events": []
+}

@@ -1,0 +1,9 @@
+{
+  "id": "rule-range-1",
+  "status": "confirmed",
+  "source": "stated_constraint",
+  "type": "pitch_range",
+  "track_id": "track-0-1",
+  "lowest": 36,
+  "highest": 60
+}
