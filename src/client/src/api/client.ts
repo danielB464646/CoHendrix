@@ -1,5 +1,12 @@
 import { readApiConfig, type ApiConfig } from './config'
-import type { EditRequest, EditResult, Health, Score, ModelList } from './types'
+import type {
+  EditRequest,
+  EditResult,
+  Health,
+  KeyEstimate,
+  ModelList,
+  Score,
+} from './types'
 
 /**
  * Header that carries the deployment access key (NFR17). The server checks the
@@ -41,6 +48,8 @@ export interface ApiClient {
   uploadSketch(file: File): Promise<UploadedSketch>
   /** The LLM models that can be used now, from `GET /models` (FR24). */
   listModels(): Promise<ModelList>
+  /** The likely key of a sketch, from `POST /keys`. Only shown, not checked. */
+  estimateKey(score: Score): Promise<KeyEstimate>
   /** Asks `POST /edits` for one checked patch. Nothing is applied. */
   requestEdit(score: Score, request: EditRequest): Promise<EditResult>
   /** Turns a Score into a `.mid` file with `POST /exports` (FR20). */
@@ -91,6 +100,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
       }
     },
     listModels: () => request<ModelList>('/models'),
+    estimateKey: (score) =>
+      request<KeyEstimate>('/keys', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(score),
+      }),
     requestEdit: (score, { region, text, model }) =>
       request<EditResult>('/edits', {
         method: 'POST',
