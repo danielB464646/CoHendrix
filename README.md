@@ -34,8 +34,16 @@ First, once:
 
 ```sh
 git clone https://github.com/danielB464646/CoHendrix.git && cd CoHendrix
-cp .env.example .env        # then set POSTGRES_PASSWORD; GEMINI_API_KEY can stay empty for now
+cp .env.example .env        # then set POSTGRES_PASSWORD; ACCESS_KEY works as is locally; GEMINI_API_KEY can stay empty
 ```
+
+> **Already set up before December 2026?** Uploading a sketch now needs an access key (S1-06, NFR17). After you pull, do this once, or uploads fail with "Missing or invalid access key" or "The server has no access key configured":
+>
+> 1. Add `ACCESS_KEY=dev-key-change-me` to the `.env` file at the repository root.
+> 2. If you run the web client with `npm run dev`, also add `VITE_ACCESS_KEY=dev-key-change-me` to `src/client/.env.local` (create the file if it does not exist), then restart `npm run dev`.
+> 3. If you use Docker, run `docker compose up --build` (with `--build`) so the client is rebuilt with the key.
+>
+> The two values must be the same. Any value works locally; `dev-key-change-me` is the one in the example files.
 
 ### With Docker
 
@@ -91,8 +99,32 @@ Unterminated notes are rejected rather than given an invented duration.
 Tempo events store the original MIDI tempo value. Other non-note events store
 the MIDI message bytes as decoded by `mido` (without delta ticks), with source
 track, position and event order for eventual export. This is not a promise of
-byte-identical re-export. The upload endpoint and MIDI export are separate
-issues (#9 and #15).
+byte-identical re-export. MIDI export is a separate issue (#15).
+
+### Upload a sketch
+
+`POST /sketches` (S1-06) takes a `multipart/form-data` upload with the MIDI file in
+the field `file` and returns its Score as JSON. Nothing is stored yet. The file name
+and extension do not matter; the content does.
+
+```sh
+curl -H "X-Access-Key: $ACCESS_KEY" -F file=@tests/server/fixtures/midi/drums.mid \
+  http://localhost:8000/sketches
+```
+
+| Status | When | `detail` |
+| --- | --- | --- |
+| 200 | The file imported | (the Score) |
+| 401 | `X-Access-Key` missing or wrong (NFR17) | `Missing or invalid access key` |
+| 413 | Larger than `MAX_UPLOAD_BYTES` (2 MiB) | the limit |
+| 422 | Not a MIDI file the Score can represent (FR25), e.g. not a Standard MIDI File, or a time-signature change | the importer's reason, in English |
+| 503 | The server has no `ACCESS_KEY` set | how to fix it |
+
+Errors use FastAPI's `{"detail": "<reason>"}` with `detail` a string. Every route
+except `GET /health` needs the key. CORS allows the origins in `CORS_ORIGINS`
+(the Vite dev server and the Docker client by default) and the `X-Access-Key`
+header. The key is a shared secret per deployment, sent by the browser, so it
+keeps out people without the link rather than being real authentication.
 
 ### Patch, Rule and the C1 check
 
@@ -126,7 +158,7 @@ Every LLM call goes through `cohendrix.llm`: build a gateway with `get_llm_gatew
 `LLM_PROVIDER` in `.env` picks the implementation:
 
 - `mock` (the default, and always in tests and CI): plays recorded replies and costs nothing. Point `LLM_MOCK_REPLIES_DIR` at a folder of `*.json` files, played in file-name order, the last one repeating. A file is `{"text": "..."}`, `{"text": "...", "delay_s": 3}` for a slow reply, or `{"fault": "error"}` / `{"fault": "timeout"}`. In tests, build `MockLLMGateway([MockReply(...)])` directly; examples are in `tests/server/fixtures/llm/`.
-- `litellm`: calls `LLM_MODEL` (for example `gemini/gemini-2.5-flash`) with `GEMINI_API_KEY`. This spends the shared $100 budget (ADR 0015), so use it on purpose. Each call is logged with model, tokens, latency and cost.
+- `litellm`: calls `LLM_MODEL` (for example `gemini/gemini-3.8-flash`) with `GEMINI_API_KEY`. This spends the shared $100 budget (ADR 0015), so use it on purpose. Each call is logged with model, tokens, latency and cost.
 
 ### Checks
 
@@ -164,8 +196,8 @@ The API client (`src/api/client.ts`) reads the server address and access key fro
 | Variable | Meaning |
 | --- | --- |
 | `VITE_API_URL` | Server base URL, e.g. `http://localhost:8000`. Required for any API call; the app still renders without it. |
-| `VITE_ACCESS_KEY` | Deployment access key (NFR17), sent in the `X-Access-Key` header. Optional until S1-06 adds the key check; the header name is provisional until then. |
-| `VITE_EXAMPLE_SCORE` | `true` runs without a server: an upload of a MIDI file returns the example Score [`tests/fixtures/contracts/score-drums.json`](tests/fixtures/contracts/score-drums.json), and any other file is rejected as the server would. Use it until S1-06 (`POST /sketches`) is merged. |
+| `VITE_ACCESS_KEY` | Deployment access key (NFR17), sent in the `X-Access-Key` header. Must match the server's `ACCESS_KEY`, or uploads get 401. |
+| `VITE_EXAMPLE_SCORE` | `true` runs without a server: an upload of a MIDI file returns the example Score [`tests/fixtures/contracts/score-drums.json`](tests/fixtures/contracts/score-drums.json), and any other file is rejected as the server would. Use it to work on the client without a server. |
 
 `VITE_*` values are built into the JavaScript bundle, so anyone who can open the page can read them. For the Docker image, pass them as build arguments: `docker build -f src/client/Dockerfile --build-arg VITE_API_URL=http://localhost:8000 .`
 
