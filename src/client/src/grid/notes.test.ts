@@ -28,6 +28,19 @@ describe('notePaths', () => {
     expect(notePaths(score).has('track-1')).toBe(false)
   })
 
+  it('keeps a note in place when another version reaches higher', () => {
+    const before = makeScore(1, 1, [{ track: 0, start: 0, end: 1 }])
+    const after = makeScore(1, 1, [
+      { track: 0, start: 0, end: 1 },
+      { track: 0, start: 1, end: 2 },
+    ])
+    after.notes[1].pitch = 90
+    const [same] = boxes(notePaths(before, after).get('track-0')?.get(0))
+    expect(boxes(notePaths(after, before).get('track-0')?.get(0))[0]).toEqual(
+      same,
+    )
+  })
+
   it('puts higher pitches higher, inside the cell', () => {
     const score = makeScore(1, 1, [
       { track: 0, start: 0, end: 1 },

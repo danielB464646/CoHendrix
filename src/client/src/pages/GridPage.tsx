@@ -7,7 +7,12 @@ import { usePlayback } from '../audio/usePlayback'
 import type { BarsByTrack } from '../grid/bars'
 import { changedBars } from '../grid/changes'
 import EditOutcome from '../grid/EditOutcome'
-import { emptyRegion, MAX_REGION_BARS, MAX_REGION_TRACKS } from '../grid/region'
+import {
+  emptyRegion,
+  MAX_REGION_BARS,
+  MAX_REGION_TRACKS,
+  type RegionDraft,
+} from '../grid/region'
 import ExportButton from '../grid/ExportButton'
 import Playhead from '../grid/Playhead'
 import RequestForm from '../grid/RequestForm'
@@ -38,6 +43,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
 
   async function handleRequest(request: EditRequest) {
     if (!score) return
+    playback.stop()
     setStatus({ kind: 'asking' })
     setChanged(null)
     try {
@@ -67,8 +73,13 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
     })
   }
 
-  // While an edit waits for a decision, the grid draws the sketch with it.
-  const proposed = status.kind === 'done' ? status.result.score : null
+  function handleRegionChange(next: RegionDraft) {
+    // What plays must match what is marked.
+    if (playback.active?.id === 'sketch') playback.stop()
+    setRegion(next)
+  }
+
+  const marked = region.trackIds.length > 0
 
   return (
     <section aria-labelledby="grid-heading">
@@ -82,45 +93,49 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             protected.
           </p>
           <TrackBarGrid
-            score={proposed ?? score}
+            score={score}
             region={region}
             changed={changed}
-            onRegionChange={setRegion}
+            onRegionChange={handleRegionChange}
           >
-            {playback.playing && (
+            {playback.active?.id === 'sketch' && (
               <Playhead getPosition={playback.getPosition} />
             )}
           </TrackBarGrid>
-          {changed && (
-            <p>
-              Green with a dot: the edit changes that bar. The new notes are
-              shown.
-            </p>
-          )}
-          {region.trackIds.length > 0 && (
-            <p>
-              Marked: {count(region.endBar - region.startBar + 1, 'bar')} ×{' '}
-              {count(region.trackIds.length, 'track')}.
-            </p>
-          )}
-          <p className="outcome-actions">
-            <PlayButton label="Play sketch" score={score} playback={playback} />
-            {region.trackIds.length > 0 && (
-              <PlayButton
-                label="Play marked bars"
-                score={score}
-                bars={region}
-                playback={playback}
-              />
+          {changed && <p>Green with a dot: the edit changes that bar.</p>}
+          <div className="outcome-actions">
+            <PlayButton
+              id="sketch"
+              what={marked ? 'marked bars' : 'sketch'}
+              score={score}
+              selection={marked ? region : undefined}
+              playback={playback}
+            />
+            {marked ? (
+              <>
+                <span>
+                  Marked: {count(region.endBar - region.startBar + 1, 'bar')} ×{' '}
+                  {count(region.trackIds.length, 'track')}. Only these are
+                  played.
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleRegionChange(emptyRegion)}
+                >
+                  Clear marking
+                </button>
+              </>
+            ) : (
+              <span>Plays the whole sketch. Mark bars to play only them.</span>
             )}
-          </p>
+          </div>
           {playback.error && (
             <p role="alert">Playback failed: {playback.error}</p>
           )}
           <RequestForm
             score={score}
             region={region}
-            onRegionChange={setRegion}
+            onRegionChange={handleRegionChange}
             onRequest={handleRequest}
             busy={status.kind === 'asking'}
           />
@@ -131,6 +146,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             <EditOutcome
               score={score}
               result={status.result}
+              changed={changed}
               playback={playback}
               onAccept={handleAccept}
               onReject={handleReject}

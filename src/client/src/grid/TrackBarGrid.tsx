@@ -14,6 +14,12 @@ import './TrackBarGrid.css'
 
 interface TrackBarGridProps {
   score: Score
+  /** Read before the rows; also tells grids on one page apart. */
+  label?: string
+  /** Show only this part of the sketch. */
+  part?: RegionDraft
+  /** Another version of the sketch, to draw both on the same pitch scale. */
+  scaleWith?: Score
   /** The region to mark. Nothing is marked while it has no tracks. */
   region?: RegionDraft
   /** The bars the latest edit changes. */
@@ -31,6 +37,9 @@ interface TrackBarGridProps {
 // same choice to the keyboard.
 export default function TrackBarGrid({
   score,
+  label = 'Grid',
+  part,
+  scaleWith,
   region = emptyRegion,
   changed = null,
   onRegionChange,
@@ -38,31 +47,43 @@ export default function TrackBarGrid({
 }: TrackBarGridProps) {
   const dragStart = useRef<GridCell | null>(null)
   const filled = useMemo(() => barsWithNotes(score), [score])
-  const drawings = useMemo(() => notePaths(score), [score])
-  const bars = Array.from({ length: score.bar_count }, (_, index) => index)
+  const drawings = useMemo(
+    () => notePaths(score, scaleWith),
+    [score, scaleWith],
+  )
+  const { startBar, endBar } = part ?? { startBar: 1, endBar: score.bar_count }
+  const bars = Array.from(
+    { length: endBar - startBar + 1 },
+    (_, index) => startBar - 1 + index,
+  )
+  const tracks = score.tracks.filter(
+    (track) => !part || part.trackIds.includes(track.id),
+  )
 
   return (
-    <div className="grid-scroll" role="region" aria-label="Grid" tabIndex={0}>
+    <div className="grid-scroll" role="region" aria-label={label} tabIndex={0}>
       <table
         className="track-bar-grid"
         data-region={region.trackIds.length > 0}
         data-selectable={onRegionChange !== undefined}
       >
-        <caption>
-          Tracks by bars. A filled cell means the track has notes in that bar.
-        </caption>
+        {!part && (
+          <caption>
+            Tracks by bars. A filled cell means the track has notes in that bar.
+          </caption>
+        )}
         <thead>
           <tr>
             <th scope="col">Track</th>
             {bars.map((bar) => (
-              <th key={bar} scope="col">
+              <th key={bar} scope="col" data-bar={bar + 1}>
                 {bar + 1}
               </th>
             ))}
           </tr>
         </thead>
         <tbody>
-          {score.tracks.map((track, row) => {
+          {tracks.map((track, row) => {
             const trackBars = filled.get(track.id)
             const trackDrawings = drawings.get(track.id)
             return (
@@ -88,13 +109,13 @@ export default function TrackBarGrid({
                         if (!onRegionChange || event.button !== 0) return
                         event.preventDefault() // no text selection while dragging
                         dragStart.current = cell
-                        onRegionChange(regionBetween(cell, cell, score.tracks))
+                        onRegionChange(regionBetween(cell, cell, tracks))
                       }}
                       onPointerEnter={(event) => {
                         if (event.buttons !== 1) dragStart.current = null
                         if (!onRegionChange || !dragStart.current) return
                         onRegionChange(
-                          regionBetween(dragStart.current, cell, score.tracks),
+                          regionBetween(dragStart.current, cell, tracks),
                         )
                       }}
                     >

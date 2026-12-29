@@ -10,6 +10,8 @@ const player = vi.hoisted(() => ({
     async () => {},
   ),
   stop: vi.fn(),
+  pause: vi.fn(),
+  resume: vi.fn(),
   elapsed: vi.fn<() => number | null>(() => 3),
 }))
 vi.mock('../audio/player', () => ({ createPlayer: () => player }))
@@ -140,7 +142,7 @@ describe('GridPage: asking for an edit', () => {
     ).toBeVisible()
     drag(cell(1, 1), cell(5, 20))
     expect(markedCells()).toBe(64)
-    expect(screen.getByText('Marked: 16 bars × 4 tracks.')).toBeVisible()
+    expect(screen.getByText(/^Marked: 16 bars × 4 tracks\./)).toBeVisible()
     expect(screen.getByLabelText('Track 5')).toBeDisabled()
     expect(screen.getByLabelText('Track 1')).toBeEnabled()
     fireEvent.change(request(), { target: { value: 'busier' } })
@@ -190,8 +192,13 @@ describe('GridPage: asking for an edit', () => {
         'RemovedTrack 1C4 (60), bar 1 beat 1, length 4, velocity 100',
       )
       expect(cell(1, 1)).toHaveAttribute('data-changed', 'true')
-      // The grid draws the proposed sketch, where the only note is gone.
-      expect(cell(1, 1).querySelector('path')).toBeNull()
+      // The sketch itself stays as it is; the note is gone only in "After".
+      expect(cell(1, 1).querySelector('path')).not.toBeNull()
+      const version = (name: string) => screen.getByRole('region', { name })
+      expect(version('Before').querySelectorAll('path')).toHaveLength(1)
+      expect(version('After').querySelectorAll('path')).toHaveLength(0)
+      // Only the edited track, with the next bar for context.
+      expect(version('After').querySelectorAll('td')).toHaveLength(2)
       expect(cell(1, 1)).toHaveAccessibleName(/changed by the edit$/)
       expect(cell(2, 1)).toHaveAttribute('data-changed', 'false')
       expect(screen.getByText(/^Green with a dot/)).toBeVisible()
@@ -205,14 +212,37 @@ describe('GridPage: asking for an edit', () => {
     },
   )
 
-  it('plays the sketch, and one press stops it', () => {
+  const press = (name: string) =>
+    fireEvent.click(screen.getByRole('button', { name }))
+
+  it('plays, pauses, goes on and stops', () => {
     render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Play sketch' }))
+    press('Play sketch')
     expect(player.play.mock.lastCall?.[0]).toHaveLength(1)
-    expect(screen.getByTestId('playhead')).toBeVisible()
-    fireEvent.click(screen.getByRole('button', { name: 'Stop (play sketch)' }))
-    expect(screen.queryByTestId('playhead')).not.toBeInTheDocument()
+    const plays = player.play.mock.calls.length
+    press('Pause sketch')
+    expect(player.pause).toHaveBeenCalled()
+    expect(screen.getByTestId('playhead')).toBeInTheDocument()
+    press('Play sketch')
+    expect(player.resume).toHaveBeenCalled()
+    expect(player.play).toHaveBeenCalledTimes(plays)
+    press('Stop sketch')
     expect(player.stop).toHaveBeenCalled()
+    expect(screen.queryByTestId('playhead')).not.toBeInTheDocument()
+  })
+
+  it('plays only the marked tracks and bars', () => {
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
+    drag(cell(2, 1), cell(3, 1))
+    press('Play marked bars')
+    expect(player.play.mock.lastCall?.[0]).toHaveLength(0)
+    // Another marking stops the old one.
+    drag(cell(1, 1), cell(1, 1))
+    expect(screen.queryByTestId('playhead')).not.toBeInTheDocument()
+    press('Play marked bars')
+    expect(player.play.mock.lastCall?.[0]).toHaveLength(1)
+    press('Clear marking')
+    expect(markedCells()).toBe(0)
     expect(screen.getByRole('button', { name: 'Play sketch' })).toBeVisible()
   })
 
@@ -227,7 +257,13 @@ describe('GridPage: asking for an edit', () => {
     sendRequest()
     fireEvent.click(await screen.findByRole('button', { name: 'Play before' }))
     expect(player.play.mock.lastCall?.[0]).toHaveLength(1)
-    fireEvent.click(screen.getByRole('button', { name: 'Play after' }))
+    const inside = (name: string) =>
+      screen
+        .getByRole('region', { name })
+        .contains(screen.getByTestId('playhead'))
+    expect(inside('Before')).toBe(true)
+    press('Play after')
+    expect(inside('After')).toBe(true)
     // The edit removes the only note.
     expect(player.play.mock.lastCall?.[0]).toHaveLength(0)
     expect(screen.getByRole('button', { name: 'Play before' })).toBeVisible()

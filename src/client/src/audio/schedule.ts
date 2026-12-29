@@ -19,15 +19,20 @@ export interface BarRange {
   endBar: number
 }
 
+/** What to play: some bars, of some tracks or of all of them. */
+export interface Selection extends BarRange {
+  trackIds?: string[]
+}
+
 const DEFAULT_TEMPO = 500_000 // microseconds per quarter note: 120 BPM
 const BASS_BELOW = 48
 
 /**
- * The notes that sound in `bars` (the whole sketch without it), in seconds.
+ * The notes that sound in the selection (the whole sketch without it), in seconds.
  * A note already sounding at the start is played from there, and a note that
  * goes on past the end is cut.
  */
-export function schedulePlayback(score: Score, bars?: BarRange): PlayedNote[] {
+export function schedulePlayback(score: Score, bars?: Selection): PlayedNote[] {
   const { numerator, denominator } = score.time_signature
   const barLength = (4 * numerator) / denominator
   const from = bars ? (bars.startBar - 1) * barLength : 0
@@ -40,6 +45,7 @@ export function schedulePlayback(score: Score, bars?: BarRange): PlayedNote[] {
 
   const played: PlayedNote[] = []
   for (const note of score.notes) {
+    if (bars?.trackIds && !bars.trackIds.includes(note.track_id)) continue
     const start = note.start.numerator / note.start.denominator
     const end = note.end.numerator / note.end.denominator
     if (start >= to || (end <= from && start < from)) continue

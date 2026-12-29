@@ -15,5 +15,14 @@
 
 .outcome-actions {
   display: flex;
+  align-items: center;
   gap: 0.5rem;
+}
+
+.version {
+  margin-bottom: 1rem;
+}
+
+.version h4 {
+  margin: 0.5rem 0;
 }

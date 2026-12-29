@@ -10,15 +10,20 @@ const SMALLEST_RANGE = 12
 /**
  * For each track ID, an SVG path per zero-based bar: one box per note, placed
  * by time from left to right and by pitch from bottom to top. The pitch scale
- * is the track's own range. One path per cell keeps a long song light to draw.
+ * is the track's own range, also counting the notes of `scaleWith`, so two
+ * versions of a sketch line up. One path per cell keeps a long song light.
  */
-export function notePaths(score: Score): Map<string, Map<number, string>> {
+export function notePaths(
+  score: Score,
+  scaleWith?: Score,
+): Map<string, Map<number, string>> {
   const { numerator, denominator } = score.time_signature
   const barLength = (4 * numerator) / denominator
   const byTrack = new Map<string, Map<number, string>>()
 
   const ranges = new Map<string, [low: number, high: number]>()
-  for (const { track_id, pitch } of score.notes) {
+  const scaled = [...score.notes, ...(scaleWith?.notes ?? [])]
+  for (const { track_id, pitch } of scaled) {
     const [low, high] = ranges.get(track_id) ?? [pitch, pitch]
     ranges.set(track_id, [Math.min(low, pitch), Math.max(high, pitch)])
   }

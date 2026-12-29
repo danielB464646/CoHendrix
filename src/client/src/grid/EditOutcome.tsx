@@ -1,13 +1,19 @@
 import type { EditResult, Score } from '../api/types'
 import PlayButton from '../audio/PlayButton'
 import type { Playback } from '../audio/usePlayback'
+import type { BarsByTrack } from './bars'
 import { listChanges } from './changes'
 import './EditOutcome.css'
+import Playhead from './Playhead'
+import type { RegionDraft } from './region'
+import TrackBarGrid from './TrackBarGrid'
 
 interface EditOutcomeProps {
   /** The sketch the edit was asked for. */
   score: Score
   result: EditResult
+  /** The bars the edit changes. */
+  changed: BarsByTrack | null
   playback: Playback
   onAccept: (edited: Score) => void
   onReject: () => void
@@ -18,17 +24,28 @@ interface EditOutcomeProps {
 export default function EditOutcome({
   score,
   result,
+  changed,
   playback,
   onAccept,
   onReject,
 }: EditOutcomeProps) {
   const { patch, check, reason, score: edited } = result
   if (result.outcome === 'verified' && patch && edited) {
-    // One more bar on each side, to hear the edit in context (FR21).
-    const bars = {
-      startBar: Math.max(1, patch.region.start_bar - 1),
-      endBar: Math.min(score.bar_count, patch.region.end_bar + 1),
+    const region: RegionDraft = {
+      trackIds: patch.region.track_ids,
+      startBar: patch.region.start_bar,
+      endBar: patch.region.end_bar,
     }
+    // One more bar on each side, to see the edit in place. It is not played.
+    const part: RegionDraft = {
+      ...region,
+      startBar: Math.max(1, region.startBar - 1),
+      endBar: Math.min(score.bar_count, region.endBar + 1),
+    }
+    const versions = [
+      { id: 'before', title: 'Before', shown: score, other: edited },
+      { id: 'after', title: 'After', shown: edited, other: score },
+    ] as const
     return (
       <section aria-labelledby="outcome-heading">
         <div role="status">
@@ -38,45 +55,57 @@ export default function EditOutcome({
             {patch.changed.length} changed.
           </p>
         </div>
-        <p className="outcome-actions">
-          <PlayButton
-            label="Play before"
-            score={score}
-            bars={bars}
-            playback={playback}
-          />
-          <PlayButton
-            label="Play after"
-            score={edited}
-            bars={bars}
-            playback={playback}
-          />
-          <span>
-            Bars {bars.startBar}–{bars.endBar}, all tracks
-          </span>
-        </p>
-        <div className="change-list">
-          <table aria-label="Changed notes">
-            <thead>
-              <tr>
-                <th scope="col">Change</th>
-                <th scope="col">Track</th>
-                <th scope="col">Before</th>
-                <th scope="col">After</th>
-              </tr>
-            </thead>
-            <tbody>
-              {listChanges(score, patch).map((change) => (
-                <tr key={change.key}>
-                  <td>{change.kind}</td>
-                  <td>{change.track}</td>
-                  <td>{change.before ?? '–'}</td>
-                  <td>{change.after ?? '–'}</td>
+        {versions.map(({ id, title, shown, other }) => (
+          <div key={id} className="version">
+            <div className="outcome-actions">
+              <PlayButton
+                id={id}
+                what={id}
+                score={shown}
+                selection={region}
+                playback={playback}
+              />
+              <h4>{title}</h4>
+            </div>
+            <TrackBarGrid
+              label={title}
+              score={shown}
+              scaleWith={other}
+              part={part}
+              region={region}
+              changed={changed}
+            >
+              {playback.active?.id === id && (
+                <Playhead getPosition={playback.getPosition} />
+              )}
+            </TrackBarGrid>
+          </div>
+        ))}
+        <details>
+          <summary>List of changed notes</summary>
+          <div className="change-list">
+            <table aria-label="Changed notes">
+              <thead>
+                <tr>
+                  <th scope="col">Change</th>
+                  <th scope="col">Track</th>
+                  <th scope="col">Before</th>
+                  <th scope="col">After</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {listChanges(score, patch).map((change) => (
+                  <tr key={change.key}>
+                    <td>{change.kind}</td>
+                    <td>{change.track}</td>
+                    <td>{change.before ?? '–'}</td>
+                    <td>{change.after ?? '–'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
         <p className="outcome-actions">
           <button type="button" onClick={() => onAccept(edited)}>
             Accept edit

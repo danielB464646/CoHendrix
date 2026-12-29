@@ -22,27 +22,29 @@ export default function Playhead({ getPosition }: PlayheadProps) {
       const box = element?.parentElement
       const position = getPosition()
       const headers = box?.querySelectorAll<HTMLElement>('thead th')
-      if (!element || !box || !headers || position === null) {
+      const [names, first] = headers ?? []
+      if (!element || !box || !first || position === null) {
         if (element) element.hidden = true
         return
       }
-      const bar = Math.min(Math.floor(position), headers.length - 2)
-      const header = headers[bar + 1] // the first header is the track column
+      // The grid may show only some bars; its headers say which.
+      const shown = position - (Number(first.dataset.bar) - 1)
+      const bar = Math.min(Math.floor(shown), headers!.length - 2)
+      const header = headers![bar + 1]
       const body = box.querySelector('tbody')
       if (!header || !body) return
       const left =
-        header.offsetLeft + Math.min(position - bar, 1) * header.offsetWidth
+        header.offsetLeft + Math.min(shown - bar, 1) * header.offsetWidth
       element.hidden = false
       element.style.transform = `translateX(${left}px)`
       element.style.height = `${body.offsetTop + body.offsetHeight}px`
 
       // Turn the page when the line leaves the visible bars.
-      const names = headers[0].offsetWidth
       if (
-        left < box.scrollLeft + names ||
+        left < box.scrollLeft + names.offsetWidth ||
         left > box.scrollLeft + box.clientWidth
       ) {
-        box.scrollLeft = left - names
+        box.scrollLeft = left - names.offsetWidth
       }
     }
     draw()

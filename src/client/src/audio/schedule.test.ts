@@ -48,6 +48,17 @@ describe('schedulePlayback', () => {
     ])
   })
 
+  it('plays only the chosen tracks', () => {
+    const score = makeScore(1, 2, [
+      { track: 0, start: 0, end: 1 },
+      { track: 1, start: 1, end: 2 },
+    ])
+    const bars = { startBar: 1, endBar: 1 }
+    expect(
+      times(schedulePlayback(score, { ...bars, trackIds: ['track-1'] })),
+    ).toEqual([[0.5, 0.5]])
+  })
+
   it('gives drums and low notes their own voice', () => {
     const score = makeScore(
       1,
