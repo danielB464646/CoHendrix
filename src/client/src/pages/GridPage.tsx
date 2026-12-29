@@ -2,6 +2,8 @@ import { useState } from 'react'
 import type { ApiClient } from '../api/client'
 import { describeError } from '../api/errors'
 import type { EditRequest, EditResult, Score } from '../api/types'
+import PlayButton from '../audio/PlayButton'
+import { usePlayback } from '../audio/usePlayback'
 import EditOutcome from '../grid/EditOutcome'
 import { emptyRegion } from '../grid/region'
 import ExportButton from '../grid/ExportButton'
@@ -27,6 +29,8 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   const [region, setRegion] = useState(emptyRegion)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
+  const playback = usePlayback()
+
   async function handleRequest(request: EditRequest) {
     if (!score) return
     setStatus({ kind: 'asking' })
@@ -39,6 +43,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   }
 
   function handleAccept(edited: Score) {
+    playback.stop()
     onScoreChange(edited)
     setStatus({
       kind: 'decided',
@@ -47,6 +52,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   }
 
   function handleReject() {
+    playback.stop()
     setStatus({
       kind: 'decided',
       message: 'Edit rejected. The sketch is unchanged.',
@@ -67,6 +73,20 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             region={region}
             onRegionChange={setRegion}
           />
+          <p className="outcome-actions">
+            <PlayButton label="Play sketch" score={score} playback={playback} />
+            {region.trackIds.length > 0 && (
+              <PlayButton
+                label="Play marked bars"
+                score={score}
+                bars={region}
+                playback={playback}
+              />
+            )}
+          </p>
+          {playback.error && (
+            <p role="alert">Playback failed: {playback.error}</p>
+          )}
           <RequestForm
             score={score}
             region={region}
@@ -81,6 +101,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             <EditOutcome
               score={score}
               result={status.result}
+              playback={playback}
               onAccept={handleAccept}
               onReject={handleReject}
             />

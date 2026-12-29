@@ -9,6 +9,7 @@ from struct import Struct, error
 
 import mido
 
+from cohendrix.instruments import DRUMS, PROGRAM_NAMES
 from cohendrix.schemas.score import (
     MidiEvent,
     MusicalTime,
@@ -92,6 +93,24 @@ def _quarter_positions(midi: mido.MidiFile) -> Callable[[int], Fraction]:
     return at
 
 
+def _track_name(track: mido.MidiTrack, source: int, channel: int, shared: bool) -> str:
+    """The track's own name, or its instrument when that name says nothing."""
+    name: str = track.name
+    if name.strip().lower() in ("", "untitled"):
+        name = _instrument(track, channel) or f"Track {source + 1}"
+    return f"{name} (ch. {channel + 1})" if shared else name
+
+
+def _instrument(track: mido.MidiTrack, channel: int) -> str | None:
+    if channel == 9:
+        return DRUMS
+    for msg in track:
+        if msg.type == "program_change" and msg.channel == channel:
+            program: int = msg.program
+            return PROGRAM_NAMES[program]
+    return None
+
+
 def _to_score(midi: mido.MidiFile) -> Score:
     at = _quarter_positions(midi)
     tracks: list[Track] = []
@@ -106,11 +125,10 @@ def _to_score(midi: mido.MidiFile) -> Score:
             raise MidiImportError(f"MIDI track {source + 1} is missing its end-of-track event")
         channels = sorted({msg.channel for msg in track if hasattr(msg, "channel")})
         track_ids = {channel: f"track-{source}-{channel + 1}" for channel in channels}
-        title = track.name or f"Track {source + 1}"
         tracks.extend(
             Track(
                 id=track_ids[channel],
-                name=f"{title} (ch. {channel + 1})" if len(channels) > 1 else title,
+                name=_track_name(track, source, channel, shared=len(channels) > 1),
                 source_track=source,
                 channel=channel + 1,
                 is_drum=channel == 9,

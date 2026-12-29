@@ -1,9 +1,17 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { EditResult } from '../api/types'
 import { ApiError } from '../api/client'
 import { crossingBarScore, makeScore } from '../test-scores'
 import GridPage from './GridPage'
+
+const player = vi.hoisted(() => ({
+  play: vi.fn<(notes: unknown[], onEnd: () => void) => Promise<void>>(
+    async () => {},
+  ),
+  stop: vi.fn(),
+}))
+vi.mock('../audio/player', () => ({ createPlayer: () => player }))
 
 const abstained: EditResult = {
   outcome: 'abstained',
@@ -178,6 +186,43 @@ describe('GridPage: asking for an edit', () => {
     fireEvent.click(screen.getByRole('button', { name: button }))
     expect(screen.getByRole('status')).toHaveTextContent(message)
     expect(onScoreChange.mock.calls).toEqual(calls ? [[edited]] : [])
+  })
+
+  it('plays the sketch, and one press stops it', () => {
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Play sketch' }))
+    expect(player.play.mock.lastCall?.[0]).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop (play sketch)' }))
+    expect(player.stop).toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Play sketch' })).toBeVisible()
+  })
+
+  it('plays an edit before and after, one at a time (FR21)', async () => {
+    render(
+      <GridPage
+        score={score}
+        onScoreChange={vi.fn()}
+        api={stubApi(verified)}
+      />,
+    )
+    sendRequest()
+    fireEvent.click(await screen.findByRole('button', { name: 'Play before' }))
+    expect(player.play.mock.lastCall?.[0]).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Play after' }))
+    // The edit removes the only note.
+    expect(player.play.mock.lastCall?.[0]).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Play before' })).toBeVisible()
+    act(() => player.play.mock.lastCall?.[1]())
+    expect(screen.getByRole('button', { name: 'Play after' })).toBeVisible()
+  })
+
+  it('says why playback failed', async () => {
+    player.play.mockRejectedValueOnce(new Error('No audio device'))
+    render(<GridPage score={score} onScoreChange={vi.fn()} api={stubApi()} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Play sketch' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Playback failed: No audio device',
+    )
   })
 
   it('downloads the current sketch as a .mid file', async () => {
