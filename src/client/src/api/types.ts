@@ -12,6 +12,16 @@ export type {
   Track,
 } from '../../../contracts/score'
 
+// Provisional too, until the workshop (#27).
+import type { LockedRegion } from '../../../contracts/patch'
+export type { LockedRegion }
+
+/** What the producer asks for: one region and a request in English (FR2). */
+export interface EditRequest {
+  region: LockedRegion
+  text: string
+}
+
 /** Response of `GET /health` on the server. */
 export interface Health {
   status: 'ok'
