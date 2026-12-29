@@ -1,3 +1,5 @@
+import type { Limiter } from 'tone'
+import { loadPiano, type Piano } from './piano'
 import type { PlayedNote } from './schedule'
 
 export interface Player {
@@ -17,13 +19,24 @@ type Trigger = (note: PlayedNote, time: number) => void
 
 const SHORTEST = 0.05
 const LEAD_IN = 0.1
+const PIANO_VOLUME = 6 // decibels
 
-/** Plays notes in the browser with simple synths (FR21). Nothing is recorded. */
+/**
+ * Plays notes in the browser (FR21): pianos with recordings, everything else
+ * with simple synths. Nothing is recorded.
+ */
 export function createPlayer(): Player {
   let tone: Tone | null = null
   let trigger: Trigger | null = null
-  let releaseAll = () => {}
+  let releaseSynths = () => {}
+  let output: Limiter | null = null
+  let piano: Piano | null = null
   let run = 0
+
+  function releaseAll() {
+    releaseSynths()
+    piano?.releaseAll()
+  }
 
   function stop() {
     run += 1
@@ -60,9 +73,27 @@ export function createPlayer(): Player {
       await loaded.start()
       if (current !== run) return
       tone = loaded
-      if (!trigger) ({ trigger, releaseAll } = createSynths(loaded))
+      output ??= new loaded.Limiter(-3).toDestination()
+      if (!trigger) {
+        ;({ trigger, releaseAll: releaseSynths } = createSynths(loaded, output))
+      }
+      if (!piano && notes.some((note) => note.voice === 'piano')) {
+        // Without the recordings the synths play the piano too.
+        const recordings = await loadPiano(
+          loaded,
+          new loaded.Volume(PIANO_VOLUME).connect(output),
+        ).catch(() => null)
+        piano ??= recordings
+        if (current !== run) return
+      }
 
-      const play = trigger
+      const synths = trigger
+      const play: Trigger = (note, time) => {
+        if (piano && note.voice === 'piano') {
+          const length = Math.max(note.duration, SHORTEST)
+          piano.play(note.pitch, note.velocity, length, time)
+        } else synths(note, time)
+      }
       const transport = loaded.getTransport()
       transport.position = 0
       let end = 0
@@ -80,21 +111,25 @@ export function createPlayer(): Player {
   }
 }
 
-function createSynths(tone: Tone): {
+function createSynths(
+  tone: Tone,
+  output: Limiter,
+): {
   trigger: Trigger
   releaseAll: () => void
 } {
-  const output = new tone.Limiter(-3).toDestination()
   const lead = new tone.PolySynth(tone.Synth, {
     oscillator: { type: 'triangle' },
     envelope: { attack: 0.01, decay: 0.2, sustain: 0.4, release: 0.2 },
     volume: -14,
   }).connect(output)
+  // The filter takes the buzz out of the low notes.
+  const lowPass = new tone.Filter(500, 'lowpass').connect(output)
   const bass = new tone.PolySynth(tone.Synth, {
     oscillator: { type: 'sawtooth' },
     envelope: { attack: 0.01, decay: 0.2, sustain: 0.5, release: 0.1 },
-    volume: -16,
-  }).connect(output)
+    volume: -12,
+  }).connect(lowPass)
   lead.maxPolyphony = 64
   const toms = new tone.PolySynth(tone.MembraneSynth, { volume: -8 }).connect(
     output,

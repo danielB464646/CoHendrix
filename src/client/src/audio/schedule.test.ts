@@ -36,6 +36,29 @@ const times = (notes: ReturnType<typeof schedulePlayback>) =>
   notes.map(({ time, duration }) => [time, duration])
 
 describe('schedulePlayback', () => {
+  it('plays piano channels as a piano, from the program change on', () => {
+    const program = (at: number, hex: string): MidiEvent => ({
+      source_track: 0,
+      event_index: 1000 + at,
+      time: { numerator: at, denominator: 1 },
+      type: 'program_change',
+      message_hex: hex,
+    })
+    const score = {
+      ...makeScore(1, 3, [
+        { track: 0, start: 0, end: 1 }, // channel 1: piano, then flute
+        { track: 0, start: 2, end: 3 },
+        { track: 1, start: 3, end: 4 }, // channel 2: no instrument named
+      ]),
+      midi_events: [program(0, 'c007'), program(2, 'c049')],
+    }
+    expect(schedulePlayback(score).map((note) => note.voice)).toEqual([
+      'piano',
+      'lead',
+      'lead',
+    ])
+  })
+
   it('uses 120 BPM when the sketch has no tempo', () => {
     const score = makeScore(1, 1, [{ track: 0, start: 1, end: 3 }])
     expect(times(schedulePlayback(score))).toEqual([[0.5, 1]])
