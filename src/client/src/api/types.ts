@@ -31,6 +31,12 @@ export interface ModelList {
   models: { id: string; name: string; family: string }[]
 }
 
+/** Response of `POST /keys`: one key when clear, else the closest, best first. */
+export interface KeyEstimate {
+  clear: boolean
+  keys: string[]
+}
+
 /** One way a patch broke the protected-bars check (C1). */
 export interface Violation {
   note_id: string | null

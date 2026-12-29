@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react'
 import type { ApiClient } from '../api/client'
 import { describeError } from '../api/errors'
-import type { EditRequest, EditResult, ModelList, Score } from '../api/types'
+import type {
+  EditRequest,
+  EditResult,
+  KeyEstimate,
+  ModelList,
+  Score,
+} from '../api/types'
 import PlayButton from '../audio/PlayButton'
 import { usePlayback } from '../audio/usePlayback'
 import type { BarsByTrack } from '../grid/bars'
@@ -23,7 +29,10 @@ interface GridPageProps {
   score: Score | null
   /** Called with the edited Score when the producer accepts an edit. */
   onScoreChange: (score: Score) => void
-  api: Pick<ApiClient, 'listModels' | 'requestEdit' | 'exportMidi'>
+  api: Pick<
+    ApiClient,
+    'listModels' | 'estimateKey' | 'requestEdit' | 'exportMidi'
+  >
 }
 
 type Status =
@@ -41,6 +50,12 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
 
   const [models, setModels] = useState<ModelList | null>(null)
 
+  // Kept with its sketch, so an edited sketch never shows the old key.
+  const [found, setFound] = useState<{
+    score: Score
+    key: KeyEstimate
+  } | null>(null)
+
   const playback = usePlayback()
 
   useEffect(() => {
@@ -54,6 +69,19 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
       current = false
     }
   }, [api])
+
+  useEffect(() => {
+    if (!score) return
+    let current = true
+    api
+      .estimateKey(score)
+      .then((key) => current && setFound({ score, key }))
+      // The key is extra information: without it the page works the same.
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [api, score])
 
   async function handleRequest(request: EditRequest) {
     if (!score) return
@@ -100,7 +128,10 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
       <h2 id="grid-heading">Track × bar grid</h2>
       {score ? (
         <>
-          <p>{summarise(score)}</p>
+          <p>
+            {summarise(score)}{' '}
+            {found?.score === score && <span>{describeKey(found.key)}</span>}
+          </p>
           <p>
             Drag over the bars that may change, up to {MAX_REGION_BARS} bars ×{' '}
             {MAX_REGION_TRACKS} tracks in one request. Everything else is
@@ -189,6 +220,13 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
 function summarise(score: Score): string {
   const { numerator, denominator } = score.time_signature
   return `${count(score.tracks.length, 'track')}, ${count(score.bar_count, 'bar')} in ${numerator}/${denominator}.`
+}
+
+function describeKey({ clear, keys }: KeyEstimate): string {
+  if (keys.length === 0) return 'Key: too few notes to tell.'
+  return clear
+    ? `Key: probably ${keys[0]}.`
+    : `Key: unclear. Closest: ${keys.join(', ')}.`
 }
 
 function count(n: number, noun: string): string {

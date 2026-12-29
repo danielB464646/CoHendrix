@@ -1,0 +1,236 @@
+{
+  "assets": [
+    {
+      "file": "piano-36.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/C2.mp3",
+      "bytes": 429468,
+      "sha256": "4fb4d2a432deb5355f62a29b87087f7f1cdd2ca4885016c53d3a65c71b637935",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-43.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/G2.mp3",
+      "bytes": 259196,
+      "sha256": "78731f008c58577f8804e5615306d7d46594887c62bf6181d370485f7646b858",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-48.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/C3.mp3",
+      "bytes": 262326,
+      "sha256": "277149247cbd666ce256689369e5f501bafdb68d027d866178b7944820f8ebc6",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-55.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/G3.mp3",
+      "bytes": 202230,
+      "sha256": "715aac658317a8d90816d93d43b30221ffbb4f5abb7c6d1e2d072460e2fdec3f",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-60.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/C4.mp3",
+      "bytes": 239164,
+      "sha256": "a265c8cfd4140cf27b55054b4953b6c691fce3523530ca8ae0faed5e4cd39063",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-67.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/G4.mp3",
+      "bytes": 112086,
+      "sha256": "88dbfa25dc4f225f7b5c430855e68daaea9661380725837ddfe06eaf132c1e56",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-72.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/C5.mp3",
+      "bytes": 177190,
+      "sha256": "54a9304d2c609328580c0e06a394670559fe5f594f643d5d12c6dae158051b4a",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-79.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/G5.mp3",
+      "bytes": 116468,
+      "sha256": "05f848a51be9302ac8195c4875c432cc95fccb09d3d38aab6103ddf88720d835",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "piano-84.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/piano/C6.mp3",
+      "bytes": 100192,
+      "sha256": "c3c9ee316e7b98a07d89be2340c2382aa689826b50db9080dab7f6e23ebc3d7c",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "bass-28.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/bass-electric/E1.mp3",
+      "bytes": 450752,
+      "sha256": "41fd91721398a47c6afa030feb324a1cd981ffac7da9bd313b775ad4f7b1a24c",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "bass-34.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/bass-electric/As1.mp3",
+      "bytes": 405680,
+      "sha256": "45bdecf48711f9f0455b2256d1b1b3bfa41a1950d70eab64ef2a28da6c2e605b",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "bass-40.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/bass-electric/E2.mp3",
+      "bytes": 316162,
+      "sha256": "6a3c12185068beb22fc3225e1f2216f1f7440f4ba32a97dc8476c068df8307e8",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "bass-46.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/bass-electric/As2.mp3",
+      "bytes": 316162,
+      "sha256": "c6f79e3e05bad4e41e2858b3acbd3edbee4e399529a7a97b9ade411080eac4b4",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "bass-52.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/bass-electric/E3.mp3",
+      "bytes": 248554,
+      "sha256": "489482662d6fe265fb306f0acbad35ad775c699c7d7ae5485c3b3f583234d4a7",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-40.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/E2.mp3",
+      "bytes": 260448,
+      "sha256": "917820984d1bb0b7712b4f2c42a9694efbb2479ccede45aa78af73811fc6818d",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-45.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/A2.mp3",
+      "bytes": 276724,
+      "sha256": "43e339bcd75f5f26336be8e1e59b131a0bf06dbf66f588f1c59a8d9faf53613f",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-50.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/D3.mp3",
+      "bytes": 308024,
+      "sha256": "861b74a32a9159eea675ebd6ba0e5d3fa331b2c744dddd9ca1151073a3974fc0",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-55.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/G3.mp3",
+      "bytes": 137752,
+      "sha256": "8a8ddf06e2d4824f5086e6ad0cf32371da6afc594bf2efd9bb5ec9a2dfe9c040",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-59.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/B3.mp3",
+      "bytes": 120850,
+      "sha256": "2ab73ca750ca539a76c7ddaf7a3be2aac1436cd59ffc65525bf4adbb47c56488",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-64.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/E4.mp3",
+      "bytes": 109582,
+      "sha256": "3b02f5448695ac92f257ea9e36ba77be1b1b4a08f62a549b95c7ea9f5303ce14",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-69.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/A4.mp3",
+      "bytes": 97688,
+      "sha256": "1f8263f10e24509d8d0bb82c7dd873bfe7da5354ba0333f23ebfc0f02076361a",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "guitar-74.mp3",
+      "source": "https://raw.githubusercontent.com/nbrosowsky/tonejs-instruments/622c2f1c32c8cfce4158ddc3eb26e518ddef37e5/samples/guitar-acoustic/D5.mp3",
+      "bytes": 78282,
+      "sha256": "c9d74d19e672780b7b6e9eb4468b31b5fee6642f20df724198b232f7c78af4f1",
+      "license": "CC BY 3.0"
+    },
+    {
+      "file": "drums-36.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/bd8/BD5050.WAV",
+      "bytes": 132346,
+      "sha256": "2ca93cd7a3b19f6ec7fe26fefe51b89de69b7be7a87047ffc8ecd396064a8504",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-38.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/sd8/SD5050.WAV",
+      "bytes": 44146,
+      "sha256": "6dcbf8acd5cee6d6b7955d26c6b57d8ca413f1ae1c7caafaaec780d83f08d712",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-42.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/ch8/CH.WAV",
+      "bytes": 22094,
+      "sha256": "c9f30ff2b4d73b03f41960e504e03c54e9a59697af666fe4d155bab9cd1ccae6",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-46.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/oh8/OH50.WAV",
+      "bytes": 44146,
+      "sha256": "84ae3220fab2396380fb6ba6032bcec7c55a6d3f621d30a13c11fdeaa099aff7",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-49.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/cy8/CY5050.WAV",
+      "bytes": 220546,
+      "sha256": "3aad28641774c1e7a5502f40ec76d1b219192631547e308ce74c6d4a1c5e70a0",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-50.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/ht8/HT50.WAV",
+      "bytes": 88246,
+      "sha256": "7e0b9eddd95379298aacbf1520929f586191788d9e0841ad752d84bdde910d88",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-47.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/mt8/MT50.WAV",
+      "bytes": 88246,
+      "sha256": "81bbc63110a21c5d1ff28572734f2969f96db9a2ca7e304e52b4f808de905927",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-43.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/lt8/LT50.WAV",
+      "bytes": 88246,
+      "sha256": "d3720682985a9621c4a67749dfd5336fa4f25564ef7ea2e633ac8ff5fdd64eda",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-37.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/rs8/RS.WAV",
+      "bytes": 22096,
+      "sha256": "20d5cd385c0f8c3a24bbfe78c2e2747776841ede6185bc0fe93f97f0b455b89c",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-39.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/cp8/CP.WAV",
+      "bytes": 176446,
+      "sha256": "376429bb81cb48d1f392a11cd066c32ffb7883d445b2488704ea52e46bb08286",
+      "license": "CC0 1.0"
+    },
+    {
+      "file": "drums-56.wav",
+      "source": "https://raw.githubusercontent.com/tidalcycles/sounds-tr808-fischer/85fbecf1bec32553395625ea659e2a56dfd7c0e1/cb8/CB.WAV",
+      "bytes": 132346,
+      "sha256": "1468cbd6c75a1f23b50a15968796c256c74893a35aa3824c6663db82c271f28d",
+      "license": "CC0 1.0"
+    }
+  ],
+  "changes": "Original compressed files retained. Runtime playback uses pitch shifting, level scaling, and note envelopes."
+}
