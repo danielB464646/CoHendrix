@@ -133,7 +133,7 @@ Every LLM call goes through `cohendrix.llm`: build a gateway with `get_llm_gatew
 `LLM_PROVIDER` in `.env` picks the implementation:
 
 - `mock` (the default, and always in tests and CI): plays recorded replies and costs nothing. Point `LLM_MOCK_REPLIES_DIR` at a folder of `*.json` files, played in file-name order, the last one repeating. A file is `{"text": "..."}`, `{"text": "...", "delay_s": 3}` for a slow reply, or `{"fault": "error"}` / `{"fault": "timeout"}`. In tests, build `MockLLMGateway([MockReply(...)])` directly; examples are in `tests/server/fixtures/llm/`.
-- `litellm`: calls `LLM_MODEL` (for example `gemini/gemini-2.5-flash`) with `GEMINI_API_KEY`. This spends the shared $100 budget (ADR 0015), so use it on purpose. Each call is logged with model, tokens, latency and cost.
+- `litellm`: calls `LLM_MODEL` (for example `gemini/gemini-3.8-flash`) with `GEMINI_API_KEY`. This spends the shared $100 budget (ADR 0015), so use it on purpose. Each call is logged with model, tokens, latency and cost.
 
 ### Checks
 

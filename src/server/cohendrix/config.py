@@ -32,7 +32,7 @@ class Settings(BaseSettings):
 
     # LLM gateway (S1-05). The mock is the default so nothing spends the budget by accident.
     llm_provider: Literal["mock", "litellm"] = "mock"
-    llm_model: str = "gemini/gemini-2.5-flash"
+    llm_model: str = "gemini/gemini-3.8-flash"
     llm_timeout_s: float = 20.0
     llm_mock_replies_dir: Path | None = None
 

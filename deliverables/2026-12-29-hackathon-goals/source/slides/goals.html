@@ -1,0 +1,27 @@
+<section id="goals">
+<p class="eyebrow">Co-Hendrix · Hackathon goals, 29 December 2026</p>
+<h1>By 16:00, one real MIDI file runs through our Alpha</h1>
+<div class="cols">
+<div class="must">
+<div class="goal"><p class="num">1</p><div class="what"><h3>Upload a real sketch</h3><p class="done">A 4-track .mid file appears on screen as tracks × bars</p></div><p class="who">Oren</p></div>
+<div class="goal"><p class="num">2</p><div class="what"><h3>Choose what may change</h3><p class="done">The producer marks tracks and bars, and types a request</p></div><p class="who">Eden</p></div>
+<div class="goal"><p class="num">3</p><div class="what"><h3>Get an edit from the LLM</h3><p class="done">At least one live Gemini run returns a patch in our format</p></div><p class="who">Oren, Daniel</p></div>
+<div class="goal"><p class="num">4</p><div class="what"><h3>Protect everything else</h3><p class="done">Our code blocks any patch that touches a protected bar</p></div><p class="who">Daniel</p></div>
+<div class="goal"><p class="num">5</p><div class="what"><h3>Review and export</h3><p class="done">We list the changed notes, and the new .mid opens in a DAW</p></div><p class="who">Stav, Eden</p></div>
+</div>
+<div class="more">
+<p class="lead">If we have time, in this order</p>
+<div class="item"><p class="num">6</p><div class="txt"><h3>Color the changes</h3><p class="sub">Added, removed and changed notes on the grid</p></div></div>
+<div class="item"><p class="num">7</p><div class="txt"><h3>Record every run</h3><p class="sub">Request, patch, check result and outcome</p></div></div>
+<div class="item"><p class="num">8</p><div class="txt"><h3>Test the full flow in CI</h3><p class="sub">End to end, with a mock LLM</p></div></div>
+<div class="item"><p class="num">9</p><div class="txt"><h3>Show the sketch’s key</h3><p class="sub">Detected from its notes</p></div></div>
+</div>
+</div>
+<aside>Our goal for today is a working Alpha: one real MIDI file, one rule, one real LLM, from upload to export.
+
+Where we start this morning: MIDI import, the upload screen, the track and bar grid and the LLM gateway are merged. The upload endpoint and the protected-bars check are written and waiting for review. Still to build: choosing the region, the request to the LLM, applying the patch, showing the changes and the export.
+
+Goals 1 to 5 are what we commit to. At 16:15 we will show them as one demo: upload, mark a region, ask for a change, see it checked, export, and open the file in a DAW. We will also show a patch that touches a protected bar being blocked.
+
+Goals 6 to 9 come only after the full flow works, in this order. The repair loop and the key, range and grid checks are not planned for today.</aside>
+</section>
