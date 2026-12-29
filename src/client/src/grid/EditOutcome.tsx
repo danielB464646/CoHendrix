@@ -12,6 +12,8 @@ interface EditOutcomeProps {
   /** The sketch the edit was asked for. */
   score: Score
   result: EditResult
+  /** Which LLM wrote the edit. */
+  modelName: string | null
   /** The bars the edit changes. */
   changed: BarsByTrack | null
   playback: Playback
@@ -25,6 +27,7 @@ export default function EditOutcome({
   score,
   result,
   changed,
+  modelName,
   playback,
   onAccept,
   onReject,
@@ -54,6 +57,7 @@ export default function EditOutcome({
             {patch.added.length} added, {patch.removed.length} removed,{' '}
             {patch.changed.length} changed.
           </p>
+          {modelName && <p>Written by {modelName}.</p>}
         </div>
         {versions.map(({ id, title, shown, other }) => (
           <div key={id} className="version">

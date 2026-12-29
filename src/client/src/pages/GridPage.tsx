@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { ApiClient } from '../api/client'
 import { describeError } from '../api/errors'
-import type { EditRequest, EditResult, Score } from '../api/types'
+import type { EditRequest, EditResult, ModelList, Score } from '../api/types'
 import PlayButton from '../audio/PlayButton'
 import { usePlayback } from '../audio/usePlayback'
 import type { BarsByTrack } from '../grid/bars'
@@ -23,7 +23,7 @@ interface GridPageProps {
   score: Score | null
   /** Called with the edited Score when the producer accepts an edit. */
   onScoreChange: (score: Score) => void
-  api: Pick<ApiClient, 'requestEdit' | 'exportMidi'>
+  api: Pick<ApiClient, 'listModels' | 'requestEdit' | 'exportMidi'>
 }
 
 type Status =
@@ -39,7 +39,21 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   const [changed, setChanged] = useState<BarsByTrack | null>(null)
   const [status, setStatus] = useState<Status>({ kind: 'idle' })
 
+  const [models, setModels] = useState<ModelList | null>(null)
+
   const playback = usePlayback()
+
+  useEffect(() => {
+    let current = true
+    api
+      .listModels()
+      .then((list) => current && setModels(list))
+      // Without a list the server uses its default model.
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [api])
 
   async function handleRequest(request: EditRequest) {
     if (!score) return
@@ -136,6 +150,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             score={score}
             region={region}
             onRegionChange={handleRegionChange}
+            models={models}
             onRequest={handleRequest}
             busy={status.kind === 'asking'}
           />
@@ -149,6 +164,10 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
               score={score}
               result={status.result}
               changed={changed}
+              modelName={
+                models?.models.find(({ id }) => id === status.result.model)
+                  ?.name ?? status.result.model
+              }
               playback={playback}
               onAccept={handleAccept}
               onReject={handleReject}

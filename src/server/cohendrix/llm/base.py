@@ -31,6 +31,10 @@ class LLMTimeoutError(LLMError):
     """The LLM did not answer within the per-call timeout (T5, NFR2)."""
 
 
+class LLMRefusedError(LLMError):
+    """The provider will refuse this call every time. The message is for the producer."""
+
+
 class LLMGateway(Protocol):
     def complete(
         self,

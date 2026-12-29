@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from 'react'
-import type { EditRequest, Score } from '../api/types'
+import type { EditRequest, ModelList, Score } from '../api/types'
+import ModelPicker from './ModelPicker'
 import {
   MAX_REGION_TRACKS,
   toLockedRegion,
@@ -13,6 +14,8 @@ interface RequestFormProps {
   score: Score
   region: RegionDraft
   onRegionChange: (region: RegionDraft) => void
+  /** The models to choose from, or `null` while they are not known. */
+  models: ModelList | null
   /** Called with a valid request. */
   onRequest: (request: EditRequest) => void
   /** A request is running; only one at a time. */
@@ -26,11 +29,14 @@ export default function RequestForm({
   score,
   region,
   onRegionChange,
+  models,
   onRequest,
   busy,
 }: RequestFormProps) {
   const id = useId()
   const [text, setText] = useState('')
+  const [chosen, setChosen] = useState<string | null>(null)
+  const model = chosen ?? models?.default
   const bars = Array.from({ length: score.bar_count }, (_, index) => index + 1)
   const tracksFull = region.trackIds.length >= MAX_REGION_TRACKS
   const lockedRegion = toLockedRegion(region)
@@ -49,7 +55,11 @@ export default function RequestForm({
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (lockedRegion && trimmed) {
-      onRequest({ region: lockedRegion, text: trimmed })
+      onRequest({
+        region: lockedRegion,
+        text: trimmed,
+        ...(model && { model }),
+      })
     }
   }
 
@@ -103,6 +113,15 @@ export default function RequestForm({
         value={text}
         onChange={(event) => setText(event.target.value)}
       />
+      {models && models.models.length > 0 && model && (
+        <ModelPicker
+          id={`${id}-model`}
+          list={models}
+          value={model}
+          onChange={setChosen}
+          disabled={busy}
+        />
+      )}
       <button type="submit" disabled={busy || !lockedRegion || !trimmed}>
         {busy ? 'Asking…' : 'Ask for an edit'}
       </button>
