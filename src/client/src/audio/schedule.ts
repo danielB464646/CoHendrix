@@ -1,7 +1,7 @@
 import type { MusicalTime, Note, Score } from '../api/types'
 
-/** Which simple synth plays a note. MIDI holds notes, not sound. */
-export type Voice = 'lead' | 'bass' | 'drums'
+/** What plays a note: piano recordings or a simple synth. MIDI holds no sound. */
+export type Voice = 'piano' | 'lead' | 'bass' | 'drums'
 
 export interface PlayedNote {
   /** Seconds from the start of playback. */
@@ -26,6 +26,7 @@ export interface Selection extends BarRange {
 
 const DEFAULT_TEMPO = 500_000 // microseconds per quarter note: 120 BPM
 const BASS_BELOW = 48
+const LAST_PIANO = 7 // General MIDI programs 0 to 7 are pianos
 const SUSTAIN_PEDAL = 0x40 // MIDI controller 64
 const PEDAL_DOWN = 64 // this value or more
 
@@ -45,6 +46,7 @@ export function schedulePlayback(score: Score, bars?: Selection): PlayedNote[] {
     score.tracks.filter((track) => track.is_drum).map((track) => track.id),
   )
   const soundingEnd = sustain(score, drums)
+  const isPiano = pianoNotes(score)
 
   const played: PlayedNote[] = []
   for (const note of score.notes) {
@@ -60,9 +62,11 @@ export function schedulePlayback(score: Score, bars?: Selection): PlayedNote[] {
       velocity: note.velocity / 127,
       voice: drums.has(note.track_id)
         ? 'drums'
-        : note.pitch < BASS_BELOW
-          ? 'bass'
-          : 'lead',
+        : isPiano(note)
+          ? 'piano'
+          : note.pitch < BASS_BELOW
+            ? 'bass'
+            : 'lead',
     })
   }
   return played.sort((a, b) => a.time - b.time)
@@ -93,6 +97,34 @@ export function positionAt(
     else high = middle
   }
   return high
+}
+
+/**
+ * Whether a note is played by a piano: the instrument its channel has when the
+ * note starts. A channel for which the file names no instrument is not a piano.
+ */
+function pianoNotes(score: Score): (note: Note) => boolean {
+  const channels = new Map(
+    score.tracks.map((track) => [track.id, track.channel]),
+  )
+  const programs = score.midi_events
+    .filter((event) => event.type === 'program_change')
+    .map((event) => ({
+      channel: (parseInt(event.message_hex.slice(0, 2), 16) & 0x0f) + 1,
+      program: parseInt(event.message_hex.slice(2, 4), 16),
+      at: quarters(event.time),
+      source: event.source_track,
+      index: event.event_index,
+    }))
+    .sort((a, b) => a.at - b.at || a.source - b.source || a.index - b.index)
+  return (note) => {
+    const start = quarters(note.start)
+    const current = programs.findLast(
+      ({ channel, at }) =>
+        channel === channels.get(note.track_id) && at <= start,
+    )
+    return current !== undefined && current.program <= LAST_PIANO
+  }
 }
 
 /**
