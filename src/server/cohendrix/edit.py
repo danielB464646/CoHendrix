@@ -7,11 +7,15 @@ that passes C1 is returned. There is no repair loop yet: any failure abstains.
 import json
 import logging
 from fractions import Fraction
+from itertools import count
 from typing import Any
 
 from pydantic import ValidationError
 
 from cohendrix.llm import LLMError, LLMGateway, LLMTimeoutError, Message
+from cohendrix.midi_export import export_midi, same_music
+from cohendrix.midi_import import import_midi
+from cohendrix.patching import apply_patch
 from cohendrix.schemas.edit import (
     MAX_REGION_BARS,
     MAX_REGION_TRACKS,
@@ -44,6 +48,8 @@ second beat has start 17, {"numerator": 17, "denominator": 1}, and end 17.5, \
 - Every added or changed note is on a track of the region, starts at or after \
 "region_start" and ends at or before "region_end". This is checked by code, and \
 a patch that breaks it is thrown away.
+- Two notes of the same pitch on the same track must not overlap. To put a note inside a \
+longer one of the same pitch, also shorten the longer one in "changed".
 - Pitch is a MIDI note number (60 is middle C); velocity is 1-127. On a drum track \
 the pitch selects the drum.
 - "context_notes" are protected. Use them to stay in key and in style; never name them \
@@ -85,7 +91,7 @@ def request_edit(request: EditRequest, gateway: LLMGateway) -> EditResult:
         return _abstain("The LLM returned an error. Try again.")
 
     try:
-        patch = parse_patch(reply.text)
+        patch = parse_patch(reply.text, request.score)
     except ValueError as error:
         logger.warning("LLM reply is not a valid patch: model=%s error=%s", reply.model, error)
         return _abstain("The LLM's reply was not a valid patch.", model=reply.model)
@@ -97,10 +103,35 @@ def request_edit(request: EditRequest, gateway: LLMGateway) -> EditResult:
         )
     if not (patch.added or patch.removed or patch.changed):
         return _abstain("The LLM suggested no change.", check=check, model=reply.model)
-    return EditResult(outcome="verified", patch=patch, check=check, reason=None, model=reply.model)
+    score = _applied(request.score, patch)
+    if score is None:
+        return _abstain(
+            "The edit cannot be written as MIDI without changing other notes.",
+            check=check,
+            model=reply.model,
+        )
+    return EditResult(
+        outcome="verified", patch=patch, score=score, check=check, reason=None, model=reply.model
+    )
 
 
-def parse_patch(text: str) -> Patch:
+def _applied(score: Score, patch: Patch) -> Score | None:
+    """The patched Score, or `None` if the exported file would not hold exactly that music.
+
+    A MIDI release does not say which note it ends. A new note inside a longer one
+    of the same pitch could therefore cut a note short, even a protected one.
+    """
+    try:
+        patched = apply_patch(score, patch)
+        if same_music(import_midi(export_midi(patched)), patched):
+            return patched
+        logger.warning("Patch does not survive MIDI export")
+    except ValueError as error:
+        logger.warning("Patch cannot be applied: %s", type(error).__name__)
+    return None
+
+
+def parse_patch(text: str, score: Score) -> Patch:
     """Parse the raw reply. Raises `ValueError` if it is not a valid patch.
 
     Our code names the added notes, not the LLM, so an id the LLM repeats or
@@ -108,9 +139,12 @@ def parse_patch(text: str) -> Patch:
     """
     data = json.loads(text)
     if isinstance(data, dict) and isinstance(data.get("added"), list):
-        for number, note in enumerate(data["added"], start=1):
+        # An earlier accepted edit may have left "added-1" in the sketch.
+        taken = {note.id for note in score.notes}
+        free = (name for number in count(1) if (name := f"added-{number}") not in taken)
+        for note in data["added"]:
             if isinstance(note, dict):
-                note["id"] = f"added-{number}"
+                note["id"] = next(free)
     try:
         return Patch.model_validate(data)
     except ValidationError as error:
@@ -170,4 +204,6 @@ def _time(value: Fraction) -> dict[str, int]:
 
 
 def _abstain(reason: str, check: C1Result | None = None, model: str | None = None) -> EditResult:
-    return EditResult(outcome="abstained", patch=None, check=check, reason=reason, model=model)
+    return EditResult(
+        outcome="abstained", patch=None, score=None, check=check, reason=reason, model=model
+    )

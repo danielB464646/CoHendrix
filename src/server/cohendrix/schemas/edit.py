@@ -39,6 +39,8 @@ class EditResult(ContractModel):
 
     outcome: Literal["verified", "abstained"]
     patch: Patch | None
+    # The sketch with the patch applied, for the producer to accept or reject as a whole (FR5).
+    score: Score | None
     check: C1Result | None
     reason: str | None
     model: str | None
@@ -46,8 +48,10 @@ class EditResult(ContractModel):
     @model_validator(mode="after")
     def only_a_verified_patch(self) -> Self:
         passed = self.check is not None and self.check.verdict == "pass"
-        if self.outcome == "verified" and (self.patch is None or not passed):
-            raise ValueError("a verified result needs a patch that passed the check")
-        if self.outcome == "abstained" and (self.patch is not None or not self.reason):
+        if self.outcome == "verified" and (self.patch is None or self.score is None or not passed):
+            raise ValueError("a verified result needs a patch that passed the check, and its Score")
+        if self.outcome == "abstained" and (
+            self.patch is not None or self.score is not None or not self.reason
+        ):
             raise ValueError("an abstain has a reason and no patch")
         return self

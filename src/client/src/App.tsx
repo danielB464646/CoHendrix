@@ -51,7 +51,7 @@ export default function App({ api = defaultApi }: AppProps) {
         {page === 'upload' ? (
           <UploadPage api={api} onScoreLoaded={handleScoreLoaded} />
         ) : (
-          <GridPage score={score} api={api} />
+          <GridPage score={score} onScoreChange={setScore} api={api} />
         )}
       </main>
     </>

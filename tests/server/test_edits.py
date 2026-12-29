@@ -13,6 +13,7 @@ from cohendrix.api.edits import llm_gateway
 from cohendrix.config import Settings, get_settings
 from cohendrix.llm import MockLLMGateway, MockReply
 from cohendrix.main import app
+from cohendrix.midi_import import import_midi
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "contracts"
 KEY = "test-key"
@@ -60,6 +61,8 @@ def test_returns_a_patch_that_passed_the_check(client: TestClient) -> None:
     assert result["patch"]["removed"] == VALID["removed"]
     assert result["patch"]["changed"] == VALID["changed"]
     assert [note["id"] for note in result["patch"]["added"]] == ["added-1"]
+    ids = {note["id"] for note in result["score"]["notes"]}
+    assert "added-1" in ids and not ids & set(VALID["removed"])
 
 
 def test_blocks_a_patch_that_touches_a_protected_bar(client: TestClient) -> None:
@@ -68,6 +71,7 @@ def test_blocks_a_patch_that_touches_a_protected_bar(client: TestClient) -> None
 
     assert result["outcome"] == "abstained"
     assert result["patch"] is None
+    assert result["score"] is None
     assert result["reason"] == "The patch touched protected bars, so it was blocked."
     assert result["check"]["verdict"] == "fail"
     assert result["check"]["violations"]
@@ -85,7 +89,8 @@ def test_blocks_a_patch_that_widens_its_own_region(client: TestClient) -> None:
 def test_our_code_names_added_notes(client: TestClient) -> None:
     """An id the LLM repeats, or takes from the sketch, does no harm."""
     note = {**VALID["added"][0], "id": SCORE["notes"][0]["id"]}
-    use_llm(reply({**VALID, "added": [note, note], "removed": [], "changed": []}))
+    other = {**note, "pitch": note["pitch"] + 12}
+    use_llm(reply({**VALID, "added": [note, other], "removed": [], "changed": []}))
     result = ask(client).json()
     assert result["outcome"] == "verified"
     assert [added["id"] for added in result["patch"]["added"]] == ["added-1", "added-2"]
@@ -157,3 +162,50 @@ def test_prompt_separates_editable_from_protected_notes(client: TestClient) -> N
     assert drums not in {note["track_id"] for note in prompt["context_notes"]}
     assert len(prompt["editable_notes"]) + len(prompt["context_notes"]) == len(SCORE["notes"])
     assert call.json_schema is not None
+
+
+def test_abstains_when_the_edit_would_not_survive_export(client: TestClient) -> None:
+    """A short note inside a longer one of the same pitch would cut the longer one."""
+    long = {
+        **VALID["added"][0],
+        "start": {"numerator": 2, "denominator": 1},
+        "end": {"numerator": 4, "denominator": 1},
+    }
+    short = {
+        **long,
+        "start": {"numerator": 5, "denominator": 2},
+        "end": {"numerator": 3, "denominator": 1},
+    }
+    use_llm(reply({**VALID, "added": [long, short], "removed": [], "changed": []}))
+    result = ask(client).json()
+    assert result["outcome"] == "abstained"
+    assert result["reason"] == "The edit cannot be written as MIDI without changing other notes."
+
+
+def test_export_returns_a_file_that_imports_to_the_same_score(client: TestClient) -> None:
+    response = client.post("/exports", json=SCORE, headers={"X-Access-Key": KEY})
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "audio/midi"
+    assert import_midi(response.content).model_dump(mode="json") == SCORE
+    assert client.post("/exports", json=SCORE).status_code == 401
+
+
+def test_a_second_edit_does_not_reuse_note_names(client: TestClient) -> None:
+    only_adds = {**VALID, "removed": [], "changed": []}
+    use_llm(reply(only_adds))
+    first = ask(client).json()["score"]
+    higher = {**VALID["added"][0], "pitch": VALID["added"][0]["pitch"] + 12}
+    use_llm(reply({**only_adds, "added": [higher]}))
+    body = {"score": first, "region": VALID["region"], "text": "again"}
+    second = client.post("/edits", json=body, headers={"X-Access-Key": KEY}).json()
+    assert second["outcome"] == "verified"
+    assert [note["id"] for note in second["patch"]["added"]] == ["added-2"]
+
+
+def test_unreduced_fractions_from_the_llm_are_fine(client: TestClient) -> None:
+    note = VALID["added"][0]
+    doubled = {
+        end: {name: value * 2 for name, value in note[end].items()} for end in ("start", "end")
+    }
+    use_llm(reply({**VALID, "added": [{**note, **doubled}]}))
+    assert ask(client).json()["outcome"] == "verified"

@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from cohendrix import __version__
 from cohendrix.api.auth import ACCESS_KEY_HEADER
 from cohendrix.api.edits import router as edits_router
+from cohendrix.api.exports import router as exports_router
 from cohendrix.api.health import router as health_router
 from cohendrix.api.sketches import router as sketches_router
 from cohendrix.config import get_settings
@@ -41,6 +42,7 @@ def create_app() -> FastAPI:
     app.include_router(health_router)
     app.include_router(sketches_router)
     app.include_router(edits_router)
+    app.include_router(exports_router)
     return app
 
 

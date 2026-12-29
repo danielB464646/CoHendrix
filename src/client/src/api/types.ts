@@ -14,6 +14,7 @@ export type {
 
 // Provisional too, until the workshop (#27).
 import type { LockedRegion, Patch } from '../../../contracts/patch'
+import type { Score } from '../../../contracts/score'
 export type { LockedRegion, Patch }
 
 /** What the producer asks for: one region and a request in English (FR2). */
@@ -37,6 +38,8 @@ export interface Violation {
 export interface EditResult {
   outcome: 'verified' | 'abstained'
   patch: Patch | null
+  /** The sketch with the patch applied, to accept or reject as a whole. */
+  score: Score | null
   check: { verdict: 'pass' | 'fail'; violations: Violation[] } | null
   reason: string | null
   model: string | null

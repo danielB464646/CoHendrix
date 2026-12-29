@@ -26,6 +26,9 @@ export function createExampleApiClient(): ApiClient {
     requestEdit: async () => {
       throw new ApiError(501, 'Example mode cannot ask the LLM for an edit.')
     },
+    exportMidi: async () => {
+      throw new ApiError(501, 'Example mode cannot export a MIDI file.')
+    },
   }
 }
 
