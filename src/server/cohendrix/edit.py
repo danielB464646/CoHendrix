@@ -9,6 +9,7 @@ import json
 import logging
 import time
 from collections import Counter
+from collections.abc import Callable
 from fractions import Fraction
 from itertools import count
 from typing import Any
@@ -98,17 +99,24 @@ def check_region(score: Score, region: LockedRegion) -> None:
         )
 
 
-def request_edit(request: EditRequest, gateway: LLMGateway) -> EditResult:
+def request_edit(
+    request: EditRequest,
+    gateway: LLMGateway,
+    cancelled: Callable[[], bool] = lambda: False,
+) -> EditResult:
     """Ask for one patch and return it only if it passes every check.
 
     A patch that fails goes back to the LLM with the exact reason, up to 3 times
     (FR17). A failed call, such as an overloaded model, is tried again and does not
-    use up a repair. Raises `RegionError`.
+    use up a repair. Once `cancelled` is true no further call is made; a call that
+    is already running is not stopped. Raises `RegionError`.
     """
     check_region(request.score, request.region)
     messages = build_messages(request)
     patches = failed = 0
     while True:
+        if cancelled():
+            return _abstain("The request was cancelled.")
         try:
             reply = gateway.complete(messages, json_schema=Patch.model_json_schema())
         except LLMTimeoutError:

@@ -1,19 +1,22 @@
 """Edit requests (hackathon goals 3 and 4): the LLM is always the mock."""
 
+import asyncio
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
 
-from cohendrix.api.edits import llm_gateways
+from cohendrix.api.edits import create_edit, llm_gateways
 from cohendrix.config import Settings, get_settings
 from cohendrix.llm import MockLLMGateway, MockReply
 from cohendrix.main import app
 from cohendrix.midi_import import import_midi
+from cohendrix.schemas.edit import EditRequest
 
 CONTRACTS = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "contracts"
 KEY = "test-key"
@@ -269,3 +272,24 @@ def test_shorter_drum_hits_are_not_an_edit(client: TestClient) -> None:
 
     use_llm(reply({**patch, "changed": [{**shorter, "velocity": 1}]}))
     assert ask(client, region=region).json()["outcome"] == "verified"
+
+
+def test_a_cancelled_request_makes_no_further_call(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The producer closed the connection while the first call was running."""
+    monkeypatch.setattr("cohendrix.api.edits.CANCEL_CHECK_S", 0.01)
+
+    llm = MockLLMGateway([MockReply(text="[]", delay_s=0.3)])
+
+    class ClosedConnection:
+        async def is_disconnected(self) -> bool:
+            return len(llm.calls) > 0
+
+    request = EditRequest.model_validate(
+        {"score": SCORE, "region": VALID["region"], "text": "busier"}
+    )
+    connection = cast(Request, ClosedConnection())
+    result = asyncio.run(create_edit(request, connection, Settings(_env_file=None), lambda _: llm))
+
+    assert result.outcome == "abstained"
+    assert result.reason == "The request was cancelled."
+    assert len(llm.calls) == 1

@@ -103,7 +103,11 @@ def test_litellm_timeout_becomes_llm_timeout_error(
     monkeypatch.setattr(litellm, "completion", fake_completion(timeout, {}))
 
     with pytest.raises(LLMTimeoutError):
+        gateway.complete(PROMPT, timeout_s=0)
+    # Long before the limit it is the connection that failed, which is worth another try.
+    with pytest.raises(LLMError, match="could not be reached") as raised:
         gateway.complete(PROMPT)
+    assert not isinstance(raised.value, LLMTimeoutError)
 
 
 def test_api_key_never_appears_in_errors_or_logs(
