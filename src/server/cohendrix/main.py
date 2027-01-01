@@ -49,7 +49,7 @@ def create_app() -> FastAPI:
     if not settings.access_key.get_secret_value():
         logger.warning(
             "ACCESS_KEY is not set, so uploads will be refused. "
-            "Add ACCESS_KEY=dev-key-change-me to .env (see README, 'Run the server')."
+            "Add ACCESS_KEY=dev-key-change-me to .env (see README, 'Run the project')."
         )
     app = FastAPI(title="Co-Hendrix", version=__version__, lifespan=lifespan)
     app.add_middleware(

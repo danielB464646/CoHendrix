@@ -10,7 +10,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-cohendrix}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
     ports:
-      - "5432:5432"
+      # Only this computer can reach it. Set POSTGRES_PORT in .env if 5432 is taken.
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
