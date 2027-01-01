@@ -46,7 +46,7 @@ export interface Violation {
 
 /**
  * Response of `POST /edits`: a patch that passed the check, or the reason
- * nothing was changed. Mirrors `EditResult` in `cohendrix/schemas/edit.py`.
+ * nothing was changed. Mirrors `RecordedResult` in `cohendrix/schemas/run.py`.
  */
 export interface EditResult {
   outcome: 'verified' | 'abstained'
@@ -56,7 +56,12 @@ export interface EditResult {
   check: { verdict: 'pass' | 'fail'; violations: Violation[] } | null
   reason: string | null
   model: string | null
+  /** The run record (FR18), or `null` when the server does not keep one. */
+  run_id: string | null
 }
+
+/** What the producer did with a verified edit. */
+export type Decision = 'accepted' | 'rejected'
 
 /** Response of `GET /health` on the server. */
 export interface Health {

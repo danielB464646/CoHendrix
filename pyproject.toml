@@ -5,12 +5,15 @@ description = "Co-Hendrix server: FastAPI API, schemas and verifier."
 readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
+    "alembic>=1.14",
     "fastapi>=0.115",
     "litellm>=1.60",
     "mido>=1.3.3,<2",
+    "psycopg[binary]>=3.2",
     "pydantic>=2.9",
     "pydantic-settings>=2.6",
     "python-multipart>=0.0.20",
+    "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.32",
 ]
 

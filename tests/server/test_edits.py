@@ -288,7 +288,9 @@ def test_a_cancelled_request_makes_no_further_call(monkeypatch: pytest.MonkeyPat
         {"score": SCORE, "region": VALID["region"], "text": "busier"}
     )
     connection = cast(Request, ClosedConnection())
-    result = asyncio.run(create_edit(request, connection, Settings(_env_file=None), lambda _: llm))
+    result = asyncio.run(
+        create_edit(request, connection, Settings(_env_file=None), lambda _: llm, None)
+    )
 
     assert result.outcome == "abstained"
     assert result.reason == "The request was cancelled."

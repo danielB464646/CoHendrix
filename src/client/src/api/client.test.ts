@@ -69,6 +69,18 @@ describe('createApiClient', () => {
     })
   })
 
+  it("sends the producer's decision on a run (FR18)", async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>(
+      async () => new Response(null, { status: 204 }),
+    )
+    await createApiClient({ config, fetch }).recordDecision('run-1', 'accepted')
+
+    const [url, init] = fetch.mock.calls[0]
+    expect(url).toBe('http://api.test/runs/run-1/decision')
+    expect(init?.method).toBe('POST')
+    expect(init?.body).toBe('{"decision":"accepted"}')
+  })
+
   it('uploads the sketch as multipart form data', async () => {
     const fetch = vi.fn<typeof globalThis.fetch>(async () => jsonResponse({}))
     const client = createApiClient({ config, fetch })

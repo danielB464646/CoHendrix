@@ -54,7 +54,7 @@ docker compose up --build
 curl http://localhost:8000/health   # {"status":"ok","version":"0.1.0"}
 ```
 
-This starts the server on port 8000, the web client on http://localhost:8080 and PostgreSQL 17 on port 5432. The database has no tables yet; they start with run records in Sprint 2. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume.
+This starts the server on port 8000, the web client on http://localhost:8080 and PostgreSQL 17 on port 5432. The server creates its tables by itself and keeps a run record of every edit request. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume, with every recorded sketch.
 
 ### Without Docker
 
@@ -66,7 +66,7 @@ uv run uvicorn cohendrix.main:app --reload
 curl http://localhost:8000/health
 ```
 
-The server does not use the database yet, so you do not need PostgreSQL to run it. API docs are at http://localhost:8000/docs.
+By default a server started this way records nothing and needs no database; see [Run records](#run-records). API docs are at http://localhost:8000/docs.
 
 ### Score and MIDI import
 
@@ -116,6 +116,45 @@ gets release velocity 64, a changed note keeps its own. `POST /edits` also expor
 the result and reads it back, and abstains if any note came out different. That
 happens when a new note sits inside a longer one of the same pitch, because a MIDI
 release does not say which note it ends.
+
+### Run records
+
+The server keeps a record of every edit request in PostgreSQL (FR18): the sketch, the
+region, the request and the model; every LLM reply or error with its check, time, tokens
+and cost; and the outcome. With Docker Compose this is always on. Without it, start only
+the database, set `RECORD_RUNS=true` in `.env` and restart the server:
+
+```sh
+docker compose up -d db
+```
+
+If recording is on and the database cannot be reached, edit requests are refused with
+status 503 before the LLM is called. The server creates and updates its tables itself
+(Alembic, `cohendrix/migrations`).
+
+| Route | What it does |
+| --- | --- |
+| `GET /runs?limit=50` | The latest runs, newest first, without the sketches |
+| `GET /runs/{id}` | The whole record |
+| `POST /runs/{id}/decision` | `{"decision": "accepted"}` or `"rejected"`; the client sends it |
+| `DELETE /runs/{id}` | Deletes the record with its sketch (NFR11) |
+
+`POST /edits` returns the `run_id`. A run is `ready` until the producer decides;
+then `accepted` or `rejected`. Without an edit it is `blocked` (our code refused every
+patch), `failed` (no answer from the LLM) or `cancelled`. A run that stays `running` was
+cut off when the server stopped.
+
+`cohendrix.runs.replay(run)` processes the stored replies again without the LLM and gives
+the same verdicts and the same sketch (NFR9). API keys are never recorded (NFR12).
+
+The tests of this part need PostgreSQL and are skipped without it; CI always runs them.
+They empty the database they get, so use a separate one:
+
+```sh
+docker run --rm -d --name cohendrix-test-db -e POSTGRES_PASSWORD=test -e POSTGRES_DB=cohendrix_test -p 5433:5432 postgres:17
+TEST_DATABASE_URL=postgresql+psycopg://postgres:test@127.0.0.1:5433/cohendrix_test uv run pytest
+docker stop cohendrix-test-db
+```
 
 ### Key of the sketch
 

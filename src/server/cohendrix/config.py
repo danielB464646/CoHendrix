@@ -9,6 +9,7 @@ from typing import Literal
 
 from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+from sqlalchemy import URL
 
 
 class Settings(BaseSettings):
@@ -19,6 +20,9 @@ class Settings(BaseSettings):
     postgres_db: str = "cohendrix"
     postgres_user: str = "cohendrix"
     postgres_password: SecretStr = SecretStr("")
+    # Keep a run record of every edit request (FR18). Needs the database: when it cannot
+    # be reached, edit requests are refused. Every deployment must set this to true.
+    record_runs: bool = False
 
     gemini_api_key: SecretStr = SecretStr("")
     # One key for Claude, Grok, GPT and others (https://openrouter.ai/keys).
@@ -53,11 +57,14 @@ class Settings(BaseSettings):
         return [origin.strip() for origin in self.cors_origins.split(",") if origin.strip()]
 
     @property
-    def database_url(self) -> str:
-        password = self.postgres_password.get_secret_value()
-        return (
-            f"postgresql://{self.postgres_user}:{password}"
-            f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
+    def database_url(self) -> URL:
+        return URL.create(
+            "postgresql+psycopg",
+            username=self.postgres_user,
+            password=self.postgres_password.get_secret_value(),
+            host=self.postgres_host,
+            port=self.postgres_port,
+            database=self.postgres_db,
         )
 
 

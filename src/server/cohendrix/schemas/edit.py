@@ -16,14 +16,16 @@ MAX_REGION_TRACKS = 4
 
 # The upper limit only keeps a runaway request from being sent to the LLM.
 RequestText = Annotated[
-    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=2000)
+    str,
+    # No NUL character: the database cannot store one in text.
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=2000, pattern=r"^[^\x00]*$"),
 ]
 
 
 class EditRequest(ContractModel):
     """The sketch, the one region that may change, and the request (FR2).
 
-    The client sends the Score with every request; the server stores nothing yet.
+    The client sends the Score with every request.
     """
 
     score: Score

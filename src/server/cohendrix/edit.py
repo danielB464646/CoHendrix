@@ -12,7 +12,7 @@ from collections import Counter
 from collections.abc import Callable
 from fractions import Fraction
 from itertools import count
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import ValidationError
 
@@ -28,6 +28,7 @@ from cohendrix.schemas.edit import (
 )
 from cohendrix.schemas.patch import AddedNote, ChangedNote, Patch
 from cohendrix.schemas.region import LockedRegion
+from cohendrix.schemas.run import Attempt
 from cohendrix.schemas.score import Note, Score
 from cohendrix.verifier.c1 import C1Result, check_protected_bars
 
@@ -103,13 +104,16 @@ def request_edit(
     request: EditRequest,
     gateway: LLMGateway,
     cancelled: Callable[[], bool] = lambda: False,
+    on_attempt: Callable[[Attempt], None] = lambda _: None,
+    wait: Callable[[float], None] = time.sleep,
 ) -> EditResult:
     """Ask for one patch and return it only if it passes every check.
 
     A patch that fails goes back to the LLM with the exact reason, up to 3 times
     (FR17). A failed call, such as an overloaded model, is tried again and does not
     use up a repair. Once `cancelled` is true no further call is made; a call that
-    is already running is not stopped. Raises `RegionError`.
+    is already running is not stopped. `on_attempt` gets every LLM call, for the run
+    record. Raises `RegionError`.
     """
     check_region(request.score, request.region)
     messages = build_messages(request)
@@ -117,22 +121,40 @@ def request_edit(
     while True:
         if cancelled():
             return _abstain("The request was cancelled.")
+        start = time.perf_counter()
         try:
             reply = gateway.complete(messages, json_schema=Patch.model_json_schema())
-        except LLMTimeoutError:
+        except LLMTimeoutError as error:
+            on_attempt(_failed_call("timeout", error, start))
             return _abstain("The LLM did not answer in time. Try again.")
         except LLMRefusedError as error:
+            on_attempt(_failed_call("refused", error, start))
             return _abstain(str(error))
-        except LLMError:
+        except LLMError as error:
+            on_attempt(_failed_call("error", error, start))
             # The gateway has logged the details; they are not for the producer.
             failed += 1
             if failed == MAX_FAILED_CALLS:
                 return _abstain("The LLM returned an error. Try again.")
-            time.sleep(RETRY_WAIT_S * min(failed, 5))
+            wait(RETRY_WAIT_S * min(failed, 5))
             continue
 
         patches += 1
+        start = time.perf_counter()
         result, problem = _judge(request, reply)
+        on_attempt(
+            Attempt(
+                reply=reply.text,
+                model=reply.model,
+                prompt_tokens=reply.prompt_tokens,
+                completion_tokens=reply.completion_tokens,
+                cost_usd=reply.cost_usd,
+                latency_s=reply.latency_s,
+                processing_s=time.perf_counter() - start,
+                check=result.check,
+                problem=problem,
+            )
+        )
         if problem is None:
             return result
         logger.info("Patch %d refused: %s", patches, problem)
@@ -146,6 +168,12 @@ def request_edit(
                 content=f"That patch was refused. {problem}\nAnswer with a corrected patch.",
             ),
         ]
+
+
+def _failed_call(
+    kind: Literal["error", "timeout", "refused"], error: LLMError, start: float
+) -> Attempt:
+    return Attempt(error=kind, error_detail=str(error), latency_s=time.perf_counter() - start)
 
 
 def _judge(request: EditRequest, reply: LLMReply) -> tuple[EditResult, str | None]:
