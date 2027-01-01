@@ -104,6 +104,7 @@ npm ci --prefix src/client
 | "The server cannot reach its database" | Start Docker Desktop and run `docker compose up -d db`, or set `RECORD_RUNS=false` and restart the server |
 | The server log says `password authentication failed` | If PostgreSQL is also installed on your computer, the server may be talking to that one: set `POSTGRES_PORT=5433` as above. Otherwise, the database keeps the password of its first start. Put that password back in `.env`, or start over with `docker compose down -v`, which **deletes every record** |
 | `port is already allocated` or `ports are not available` for 5432 | Another PostgreSQL uses the port. Set `POSTGRES_PORT=5433` in `.env`, run `docker compose up -d db` again and restart the server |
+| A change in `.env` has no effect in VS Code | VS Code can copy `.env` into a terminal when it opens, and those old values win. Close the terminal, open a new one and start the server there |
 | "Missing or invalid access key" | `ACCESS_KEY` in `.env` and `VITE_ACCESS_KEY` in `src/client/.env.local` must be the same. Restart both, or rebuild with `docker compose up --build` |
 | "The LLM returned an error" on every edit | Check `LLM_PROVIDER=litellm` and the key in `.env`, and restart the server |
 
