@@ -2,7 +2,7 @@
   "$defs": {
     "AddedNote": {
       "additionalProperties": false,
-      "description": "A note the patch adds. The id names it in the diff and in violations.\n\nMIDI event indexes and release fields stay on Score; this object does not\ncarry them.",
+      "description": "A note the patch adds. The id names it in the diff and in violations.\n\nOur code assigns the id and replaces whatever the LLM wrote there.\n\nMIDI event indexes and release fields stay on Score; this object does not\ncarry them.",
       "properties": {
         "id": {
           "minLength": 1,
@@ -137,7 +137,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "Provisional draft, not frozen: one patch for one locked region (S1-08, #11).\n\nPending the contract workshop (S1-23, #27) and approval by all four members.\nThe patch may add, remove and change notes only. It has no fields for\ncontrollers, pitch bend, program changes or tempo (ARD 3.4).",
+  "description": "One patch for one locked region (S1-08, #11).\n\nThe patch may add, remove and change notes only. It has no fields for\ncontrollers, pitch bend, program changes or tempo (ARD 3.4).",
   "properties": {
     "region": {
       "$ref": "#/$defs/LockedRegion"

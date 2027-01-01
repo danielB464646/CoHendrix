@@ -1,4 +1,4 @@
-"""Provisional Rule contract (S1-09, #12). Not a freeze: #27 has not agreed it."""
+"""The Rule contract (S1-09, #12)."""
 
 import json
 from pathlib import Path
@@ -52,7 +52,7 @@ def test_schema_is_the_four_table_9_types() -> None:
     assert "tolerance" not in rhythm
     assert set(RhythmGridRule.model_fields) == {"id", "status", "source", "type", "step"}
     assert "track_ids" in LockedRegionRule.model_fields
-    assert set(KeyRule.model_fields) == {"id", "status", "source", "type", "pitch_classes"}
+    assert set(KeyRule.model_fields) == {"id", "status", "source", "type", "name", "pitch_classes"}
     assert "lowest" in PitchRangeRule.model_fields and "highest" in PitchRangeRule.model_fields
 
 
@@ -79,6 +79,9 @@ def test_rule_rejects_values_outside_table_9() -> None:
         Rule.model_validate(span)
 
     region = json.loads((FIXTURES / "rule-locked-region.json").read_text(encoding="utf-8"))
-    region["end_bar"] = 0
     with pytest.raises(ValidationError):
-        Rule.model_validate(region)
+        Rule.model_validate({**region, "end_bar": 0})
+    # Only the producer sets the region, so it is never a suggestion (Table 9).
+    for wrong in ({"source": "sketch"}, {"status": "suggested"}):
+        with pytest.raises(ValidationError):
+            Rule.model_validate({**region, **wrong})

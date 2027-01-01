@@ -1,9 +1,8 @@
-"""Provisional Patch contract (S1-08, #11). Not frozen.
+"""The Patch contract (S1-08, #11). Frozen: see `docs/architecture/contracts.md`.
 
-Pending the contract workshop (S1-23, #27) and approval by all four members.
-Any change to this draft has to be agreed with the team.
+A change needs approval from all four stewards.
 
-Shape for LLM structured output (checked against a real model in S1-14, #17):
+Shape for LLM structured output:
 one object, three required arrays, no union and no extra fields. Note times
 are integer fractions of a quarter note, the same `MusicalTime` as Score.
 """
@@ -21,9 +20,10 @@ NoteId = Annotated[str, Field(min_length=1)]
 Velocity = Annotated[int, Field(ge=1, le=127)]
 
 
-# Who assigns `id`, the model or our code, is open until the workshop.
 class AddedNote(ContractModel):
     """A note the patch adds. The id names it in the diff and in violations.
+
+    Our code assigns the id and replaces whatever the LLM wrote there.
 
     MIDI event indexes and release fields stay on Score; this object does not
     carry them.
@@ -64,9 +64,8 @@ class ChangedNote(ContractModel):
 
 
 class Patch(ContractModel):
-    """Provisional draft, not frozen: one patch for one locked region (S1-08, #11).
+    """One patch for one locked region (S1-08, #11).
 
-    Pending the contract workshop (S1-23, #27) and approval by all four members.
     The patch may add, remove and change notes only. It has no fields for
     controllers, pitch bend, program changes or tempo (ARD 3.4).
     """

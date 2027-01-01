@@ -1,4 +1,4 @@
-"""Shared settings for the provisional Patch and Rule contracts."""
+"""Shared settings for the Patch and Rule contracts."""
 
 from pydantic import BaseModel, ConfigDict
 

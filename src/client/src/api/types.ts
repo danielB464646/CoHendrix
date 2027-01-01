@@ -1,6 +1,6 @@
 // The Score types come from the shared contract in `src/contracts/score.ts`,
-// generated from `src/contracts/score.schema.json` (provisional until the
-// contract workshop, #27). Import them from here, not from the contract path,
+// generated from `src/contracts/score.schema.json` (frozen, see
+// `docs/architecture/contracts.md`). Import them from here, not from the contract path,
 // so only this file changes if the contract moves.
 export type {
   MidiEvent,
@@ -12,7 +12,6 @@ export type {
   Track,
 } from '../../../contracts/score'
 
-// Provisional too, until the workshop (#27).
 import type { LockedRegion, Patch } from '../../../contracts/patch'
 import type { Score } from '../../../contracts/score'
 export type { LockedRegion, Patch }

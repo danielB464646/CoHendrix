@@ -1,8 +1,5 @@
 """C1 protected bars (S1-25, #29). Fixtures with known verdicts, all of them correct.
 
-The contracts are the provisional Score and Patch models. The workshop files
-from S1-23 do not exist yet; these fixtures stand in for them.
-
 Bar length is 4 quarter notes in 4/4. A region of bars 2-3 is the half-open
 interval [4, 12): a note that ends at 12 is inside, and a note that ends at 4
 does not enter the region.

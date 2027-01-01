@@ -70,8 +70,8 @@ The server does not use the database yet, so you do not need PostgreSQL to run i
 
 ### Score and MIDI import
 
-The [Score contract](src/contracts/score.schema.json) is **provisional**, pending
-the team agreement in #27 and the four approvals required by #10.
+The [Score contract](src/contracts/score.schema.json) is frozen; its fields and how to
+change it are in [`docs/architecture/contracts.md`](docs/architecture/contracts.md).
 The [Python model](src/server/cohendrix/schemas/score.py) is the source of truth.
 To regenerate the schema and its [TypeScript types](src/contracts/score.ts):
 
@@ -154,7 +154,7 @@ keeps out people without the link rather than being real authentication.
 
 ### Patch, Rule and the C1 check
 
-Provisional drafts, not frozen. The contract workshop ([#27](https://github.com/danielB464646/CoHendrix/issues/27)) has not agreed them, and each schema still needs approval from all four members.
+Both are frozen, like Score. The fields, the decisions behind them and how to change them are in [`docs/architecture/contracts.md`](docs/architecture/contracts.md).
 
 | Contract | Model | JSON Schema | TypeScript |
 | --- | --- | --- | --- |
@@ -163,7 +163,7 @@ Provisional drafts, not frozen. The contract workshop ([#27](https://github.com/
 
 A patch is one edit of one locked region: notes added, note ids removed, and notes changed (new pitch, velocity, start and end). It has no fields for controllers, pitch bend, program changes or tempo (ARD 3.4). Note times use the same quarter-note fractions as Score. Examples, including one patch that breaks C1 and one that names a tempo event, are in [`tests/fixtures/contracts/`](tests/fixtures/contracts/).
 
-A rule is one of the four Table 9 types (locked region, key, pitch range, rhythm grid), with a status (`suggested`, `confirmed`, `rejected`) and a source (`sketch` or `stated_constraint`). The rhythm-grid tolerance is plus or minus 1/8 of the step and is not a field. One example of each type is in the same fixtures folder.
+A rule is one of the four Table 9 types (locked region, key, pitch range, rhythm grid), with a status (`suggested`, `confirmed`, `rejected`) and a source (`sketch` or `stated_constraint`; `producer` for the locked region). The rhythm-grid tolerance is plus or minus 1/8 of the step and is not a field. One example of each type is in the same fixtures folder.
 
 `check_protected_bars(score, patch, region)` in `cohendrix.verifier` is the C1 check (S1-25, #29). It is a pure function: pass or fail, plus the exact violations. A note is inside the region only when it is on a locked track and both starts and ends in the locked bars. A note that ends exactly on the region's end bar line is inside. A note that crosses an edge is protected. Bars count from 1.
 
@@ -231,7 +231,7 @@ The API client (`src/api/client.ts`) reads the server address and access key fro
 
 `VITE_*` values are built into the JavaScript bundle, so anyone who can open the page can read them. For the Docker image, pass them as build arguments: `docker build -f src/client/Dockerfile --build-arg VITE_API_URL=http://localhost:8000 .`
 
-**Score types.** The client does not copy the Score types. `src/api/types.ts` re-exports them from [`src/contracts/score.ts`](src/contracts/score.ts), which is generated from `src/contracts/score.schema.json` (provisional until the contract workshop, #27). The import is type-only, so it is erased at build time; `tsc` reads the file from `src/contracts/`, which is why the client Dockerfile copies that folder too (and `tests/fixtures/contracts/` for example mode; `vite.config.ts` lets the dev server read that one folder). When the contract changes, regenerate `score.ts` and run `npm run typecheck` to see what the client must update.
+**Score types.** The client does not copy the Score types. `src/api/types.ts` re-exports them from [`src/contracts/score.ts`](src/contracts/score.ts), which is generated from `src/contracts/score.schema.json` (frozen). The import is type-only, so it is erased at build time; `tsc` reads the file from `src/contracts/`, which is why the client Dockerfile copies that folder too (and `tests/fixtures/contracts/` for example mode; `vite.config.ts` lets the dev server read that one folder). When the contract changes, regenerate `score.ts` and run `npm run typecheck` to see what the client must update.
 
 ### Client checks
 

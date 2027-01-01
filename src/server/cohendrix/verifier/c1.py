@@ -1,7 +1,5 @@
 """C1, protected bars (S1-25, #29). A pure check. No LLM and no I/O.
 
-Provisional until the Patch and Score contracts are agreed (S1-23, #27).
-
 ARD 3.4, as the issue states it:
 
 - A note is in the region only if it is on a locked track and both starts and

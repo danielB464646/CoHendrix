@@ -2,7 +2,7 @@
   "$defs": {
     "KeyRule": {
       "additionalProperties": false,
-      "description": "Allowed pitch classes, 0-11 with C = 0. The whole sketch except drum tracks.\n\nA confirmed rule stores one set. The ranked alternatives FR10 shows before\nthe producer picks are not part of this object.",
+      "description": "Allowed pitch classes, 0-11 with C = 0. The whole sketch except drum tracks.\n\nA confirmed rule stores one set. The ranked alternatives FR10 shows before\nthe producer picks are not part of this object.\n\n`name` is what the producer sees, such as \"A minor\". C major and A minor have the\nsame pitch classes, so the set alone cannot name the key. Checks use only the set.",
       "properties": {
         "id": {
           "minLength": 1,
@@ -31,6 +31,11 @@
           "title": "Type",
           "type": "string"
         },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
         "pitch_classes": {
           "items": {
             "maximum": 11,
@@ -47,6 +52,7 @@
         "status",
         "source",
         "type",
+        "name",
         "pitch_classes"
       ],
       "title": "KeyRule",
@@ -54,7 +60,7 @@
     },
     "LockedRegionRule": {
       "additionalProperties": false,
-      "description": "The tracks and bars of one request (Table 9). Not suggested from the sketch.",
+      "description": "The tracks and bars of one request (Table 9).\n\nThe producer sets it, so it is never a suggestion that waits for confirmation.",
       "properties": {
         "id": {
           "minLength": 1,
@@ -62,19 +68,12 @@
           "type": "string"
         },
         "status": {
-          "enum": [
-            "suggested",
-            "confirmed",
-            "rejected"
-          ],
+          "const": "confirmed",
           "title": "Status",
           "type": "string"
         },
         "source": {
-          "enum": [
-            "sketch",
-            "stated_constraint"
-          ],
+          "const": "producer",
           "title": "Source",
           "type": "string"
         },
@@ -243,7 +242,7 @@
       "type": "object"
     }
   },
-  "description": "Provisional draft, not frozen: one checkable rule (S1-09, #12).\n\nPending the contract workshop (S1-23, #27) and approval by all four members.\n`type` selects one of the four ARD Table 9 variants.",
+  "description": "One checkable rule (S1-09, #12).\n\n`type` selects one of the four ARD Table 9 variants.",
   "discriminator": {
     "mapping": {
       "key": "#/$defs/KeyRule",

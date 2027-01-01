@@ -38,7 +38,7 @@ export type MidiEvents = MidiEvent[];
 export type BarCount = number;
 
 /**
- * The shared, provisional Score contract for an imported MIDI sketch.
+ * An imported MIDI sketch. Frozen: see `docs/architecture/contracts.md`.
  */
 export interface Score {
   midi_type: MidiType;
