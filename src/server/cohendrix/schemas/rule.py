@@ -1,8 +1,7 @@
-"""Provisional Rule contract (S1-09, #12). Not frozen.
+"""The Rule contract (S1-09, #12). Frozen: see `docs/architecture/contracts.md`.
 
-Pending the contract workshop (S1-23, #27) and approval by all four members.
-The four types are ARD Table 9. Each rule has a status (FR11) and a source
-(FR10, FR15).
+A change needs approval from all four stewards. The four types are
+ARD Table 9. Each rule has a status (FR11) and a source (FR10, FR15).
 """
 
 from typing import Annotated, Literal, Self
@@ -15,15 +14,13 @@ from cohendrix.schemas.score import MidiValue, MusicalTime
 
 # `sketch`: suggested from the sketch (FR10).
 # `stated_constraint`: translated from words the producer wrote (FR15).
-# Table 9 says the locked region is set by the producer, which is neither of
-# these. The workshop has to confirm that source. See the PR for #12.
 RuleSource = Literal["sketch", "stated_constraint"]
 RuleStatus = Literal["suggested", "confirmed", "rejected"]
 PitchClass = Annotated[int, Field(ge=0, le=11)]
 
 
 class RuleCore(ContractModel):
-    """Identity, status and source carried by every rule type.
+    """Identity, status and source of the three style rules: key, range and grid.
 
     `id` is assigned by our code so a suggestion can be confirmed or rejected.
     An edit is a confirmed rule with the edited value, not a fourth status.
@@ -34,12 +31,18 @@ class RuleCore(ContractModel):
     source: RuleSource
 
 
-class LockedRegionRule(RuleCore):
-    """The tracks and bars of one request (Table 9). Not suggested from the sketch."""
+class LockedRegionRule(ContractModel):
+    """The tracks and bars of one request (Table 9).
+
+    The producer sets it, so it is never a suggestion that waits for confirmation.
+    """
 
     # Bar fields match LockedRegion. The validator constructs that model so the
     # two cannot disagree.
 
+    id: str = Field(min_length=1)
+    status: Literal["confirmed"]
+    source: Literal["producer"]
     type: Literal["locked_region"]
     track_ids: list[str] = Field(min_length=1)
     start_bar: int = Field(ge=1)
@@ -60,9 +63,13 @@ class KeyRule(RuleCore):
 
     A confirmed rule stores one set. The ranked alternatives FR10 shows before
     the producer picks are not part of this object.
+
+    `name` is what the producer sees, such as "A minor". C major and A minor have the
+    same pitch classes, so the set alone cannot name the key. Checks use only the set.
     """
 
     type: Literal["key"]
+    name: str = Field(min_length=1)
     pitch_classes: list[PitchClass] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -115,9 +122,8 @@ RuleVariant = Annotated[
 
 
 class Rule(RootModel[RuleVariant]):
-    """Provisional draft, not frozen: one checkable rule (S1-09, #12).
+    """One checkable rule (S1-09, #12).
 
-    Pending the contract workshop (S1-23, #27) and approval by all four members.
     `type` selects one of the four ARD Table 9 variants.
     """
 

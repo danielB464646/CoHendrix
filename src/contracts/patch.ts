@@ -25,9 +25,8 @@ export type Velocity1 = number;
 export type Changed = ChangedNote[];
 
 /**
- * Provisional draft, not frozen: one patch for one locked region (S1-08, #11).
+ * One patch for one locked region (S1-08, #11).
  *
- * Pending the contract workshop (S1-23, #27) and approval by all four members.
  * The patch may add, remove and change notes only. It has no fields for
  * controllers, pitch bend, program changes or tempo (ARD 3.4).
  */
@@ -50,6 +49,8 @@ export interface LockedRegion {
 }
 /**
  * A note the patch adds. The id names it in the diff and in violations.
+ *
+ * Our code assigns the id and replaces whatever the LLM wrote there.
  *
  * MIDI event indexes and release fields stay on Score; this object does not
  * carry them.

@@ -219,7 +219,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "The shared, provisional Score contract for an imported MIDI sketch.",
+  "description": "An imported MIDI sketch. Frozen: see `docs/architecture/contracts.md`.",
   "properties": {
     "midi_type": {
       "enum": [

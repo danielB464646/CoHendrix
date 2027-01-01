@@ -6,15 +6,14 @@
  */
 
 /**
- * Provisional draft, not frozen: one checkable rule (S1-09, #12).
+ * One checkable rule (S1-09, #12).
  *
- * Pending the contract workshop (S1-23, #27) and approval by all four members.
  * `type` selects one of the four ARD Table 9 variants.
  */
 export type Rule = LockedRegionRule | KeyRule | PitchRangeRule | RhythmGridRule;
 export type Id = string;
-export type Status = "suggested" | "confirmed" | "rejected";
-export type Source = "sketch" | "stated_constraint";
+export type Status = "confirmed";
+export type Source = "producer";
 export type Type = "locked_region";
 /**
  * @minItems 1
@@ -26,6 +25,7 @@ export type Id1 = string;
 export type Status1 = "suggested" | "confirmed" | "rejected";
 export type Source1 = "sketch" | "stated_constraint";
 export type Type1 = "key";
+export type Name = string;
 /**
  * @minItems 1
  */
@@ -45,7 +45,9 @@ export type Numerator = number;
 export type Denominator = number;
 
 /**
- * The tracks and bars of one request (Table 9). Not suggested from the sketch.
+ * The tracks and bars of one request (Table 9).
+ *
+ * The producer sets it, so it is never a suggestion that waits for confirmation.
  */
 export interface LockedRegionRule {
   id: Id;
@@ -61,12 +63,16 @@ export interface LockedRegionRule {
  *
  * A confirmed rule stores one set. The ranked alternatives FR10 shows before
  * the producer picks are not part of this object.
+ *
+ * `name` is what the producer sees, such as "A minor". C major and A minor have the
+ * same pitch classes, so the set alone cannot name the key. Checks use only the set.
  */
 export interface KeyRule {
   id: Id1;
   status: Status1;
   source: Source1;
   type: Type1;
+  name: Name;
   pitch_classes: PitchClasses;
 }
 /**

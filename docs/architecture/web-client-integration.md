@@ -31,16 +31,16 @@ How the web client (`src/client/`, Eden) depends on the other layers, and what e
 | --- | --- | --- |
 | M1 | Keep the generated types at `src/contracts/score.ts` (generated from `score.schema.json`). If the file moves or is renamed, update the path in `src/client/src/api/types.ts`. | Required |
 | M2 | After regenerating `score.ts`, run `npm ci && npm run typecheck` in `src/client/` (CI does it too) and mention any client break in the PR. | Required |
-| M3 | Fields the client reads now or in S1-17: `tracks[].id`, `name`, `is_drum`; `bar_count`; `time_signature`; `notes[].track_id`, `start`, `end`. Renaming them in the workshop means a client change. | For #27 |
+| M3 | Fields the client reads now or in S1-17: `tracks[].id`, `name`, `is_drum`; `bar_count`; `time_signature`; `notes[].track_id`, `start`, `end`. Renaming them means a client change. | Frozen ([contracts](contracts.md)) |
 | M4 | The client's example mode (`VITE_EXAMPLE_SCORE=true`, S1-16) and its tests load `tests/fixtures/contracts/score-drums.json`. Keep the example files valid against the current contract, and keep that path or update `src/client/src/api/example.ts` and `src/client/src/test-scores.ts`. | Required |
 
 ## Verifier: Daniel (S1-08 #11, S1-09, S1-14; repository admin)
 
 | # | Item | Status |
 | --- | --- | --- |
-| V1 | Patch and Rule types are generated at `src/contracts/patch.ts` and `src/contracts/rule.ts`, the same way as `score.ts`. Provisional until #27. Each file declares its own `MusicalTime` because each JSON Schema is standalone; alias the import if a client file needs two of them. The client imports `LockedRegion` from `patch.ts` for the edit request (hackathon goal 2). | Done (provisional) |
+| V1 | Patch and Rule types are generated at `src/contracts/patch.ts` and `src/contracts/rule.ts`, the same way as `score.ts`. Each file declares its own `MusicalTime` because each JSON Schema is standalone; alias the import if a client file needs two of them. The client imports `LockedRegion` from `patch.ts` for the edit request (hackathon goal 2). | Frozen ([contracts](contracts.md)) |
 | V2 | `CODEOWNERS` lists all four stewards on `src/contracts/`, the schema models, the contract fixtures and the export scripts. GitHub still counts one code-owner approval until branch protection (#7) requires more, so a schema change is not enforced as four approvals yet. | Open with #7 |
 
 ## Team (contract workshop #27)
 
-- The client is built on the provisional Score. Field changes agreed in #27 land in the client as one follow-up PR by Eden; tell Eden when the frozen schema merges.
+- The contracts are frozen ([contracts.md](contracts.md)). The freeze changed only the Rule schema, which the client does not use yet.

@@ -27,13 +27,9 @@ Hackathon, 29 Dec 2026: the team works as a mob on one computer today, one goal 
 
 Web client (Eden), on `main`: client skeleton (S1-24, #36), app shell and typed API client (S1-15, #37), upload screen (S1-16, #38), track × bar grid (S1-17, #39). Screenshots for slides 6–7 of the 1 Dec deck are in [`deliverables/2026-12-01-alpha-plan/screenshots/`](deliverables/2026-12-01-alpha-plan/screenshots/). How the client depends on the other layers, and what each owner must keep in step, is in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 
-The upload endpoint (S1-06, #9) is written against the provisional Score: `POST /sketches` returns the Score, rejects invalid files with the FR25 reason, and checks the deployment access key. Its client contract (header, field, error format, CORS) is settled in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
+The upload endpoint (S1-06, #9) is written against the Score contract: `POST /sketches` returns the Score, rejects invalid files with the FR25 reason, and checks the deployment access key. Its client contract (header, field, error format, CORS) is settled in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 
-The provisional Score contract and type 0/1 MIDI
-import are on `main`. The Score still needs agreement in #27 and approval
-from all four team members before it is frozen.
-
-Provisional Patch and Rule contracts and the C1 protected-bar check are in the tree (S1-08 #11, S1-09 #12, S1-25 #29, 12 Dec 2026). They are drafts until the contract workshop (#27) and approval by all four members. Contract tests now cover those schemas as well as Score, and CI fails when the generated TypeScript is stale (S1-10 #13). #13 stays open until branch protection on `main` (#7) and the frozen Score (#10) land. The team has a Gemini API key since 29 Dec 2026, and first live calls returned patches in the provisional format; the spike (#17) is still open.
+The Score, Patch and Rule contracts are frozen; a change needs approval from all four members. They are described in [`docs/architecture/contracts.md`](docs/architecture/contracts.md) (S1-23 #27, S1-07 to S1-09). MIDI import (S1-11 #14) and the C1 protected-bar check (S1-25 #29) use them. CI fails when a schema or its generated TypeScript is stale (S1-10 #13). GitHub cannot require the four approvals until `main` is protected (#7). The team has a Gemini API key since 29 Dec 2026, and first live calls returned patches in the provisional format; the spike (#17) is still open.
 
 - Review deck: [`deliverables/2026-11-10-requirements-review/`](deliverables/2026-11-10-requirements-review/) (`Co-Hendrix_Requirements_Review.pptx`, posted to Slack on 8 Nov 2026; cover date 10 Nov 2026).
 - Markdown extract (stakeholders, UC1–UC4, FR1–FR14, NFRs, risks, Alpha): [`docs/requirements/requirements-review.md`](docs/requirements/requirements-review.md).
@@ -62,7 +58,6 @@ University software-engineering project: a constraint-verified MIDI agent. The c
 - PRs #31–#33 (S1-03 to S1-05) were merged on 24 Nov without a non-author review; a review after the fact is pending.
 - How each deployment gets its own client URL and access key (the client bakes them in at build time; `compose.yaml` covers the local Docker setup only). Listed per owner in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
 - The live Alpha deck (Claude artifact) is private to Eden's account; others see only the 22 Nov source in the repo.
-- Patch and Rule are provisional drafts. The contract workshop (#27) still has to agree them. Open points, listed on the schema PR: the locked region's source (Table 9 says the producer sets it; the draft only has `sketch` and `stated_constraint`), whether a bar range must be contiguous, who assigns ids of added notes, and how an accepted patch becomes Score notes (`on_index`, `off_index`, release fields). That last one is a request to Stav; the Score model was not changed.
 
 ## Requirements
 

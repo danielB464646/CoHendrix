@@ -84,7 +84,7 @@ class MidiEvent(LocatedEvent):
 
 
 class Score(ScoreModel):
-    """The shared, provisional Score contract for an imported MIDI sketch."""
+    """An imported MIDI sketch. Frozen: see `docs/architecture/contracts.md`."""
 
     midi_type: Literal[0, 1]
     source_track_count: int = Field(ge=1)

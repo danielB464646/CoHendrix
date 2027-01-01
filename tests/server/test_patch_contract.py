@@ -1,4 +1,4 @@
-"""Provisional Patch contract (S1-08, #11). Not a freeze: #27 has not agreed it."""
+"""The Patch contract (S1-08, #11)."""
 
 import json
 from pathlib import Path
