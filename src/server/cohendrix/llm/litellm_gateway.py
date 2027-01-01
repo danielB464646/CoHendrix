@@ -5,6 +5,8 @@ import os
 import time
 from typing import Any
 
+import httpx
+
 from cohendrix.llm.base import (
     JsonSchema,
     LLMError,
@@ -13,12 +15,14 @@ from cohendrix.llm.base import (
     LLMTimeoutError,
     Message,
 )
+from cohendrix.llm.deadline import DeadlineTransport
 
 # Use the model price list bundled with LiteLLM instead of downloading it at import.
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
 import litellm
 from litellm.exceptions import Timeout as LiteLLMTimeout
+from litellm.llms.custom_httpx.http_handler import HTTPHandler
 
 logger = logging.getLogger(__name__)
 
@@ -93,10 +97,14 @@ class LiteLLMGateway:
 
         start = time.perf_counter()
         try:
-            response = litellm.completion(**kwargs)
+            with httpx.Client(transport=DeadlineTransport(timeout), timeout=timeout) as client:
+                response = litellm.completion(**kwargs, client=HTTPHandler(client=client))
         except LiteLLMTimeout:
             latency = time.perf_counter() - start
             logger.warning("LLM call timed out: model=%s latency_s=%.2f", self.model, latency)
+            if latency < timeout * 0.9:
+                # The connection failed, not the model: worth another try.
+                raise LLMError(f"{self.model} could not be reached") from None
             raise LLMTimeoutError(f"{self.model} did not answer within {timeout} s") from None
         except Exception as exc:
             latency = time.perf_counter() - start

@@ -50,8 +50,15 @@ export interface ApiClient {
   listModels(): Promise<ModelList>
   /** The likely key of a sketch, from `POST /keys`. Only shown, not checked. */
   estimateKey(score: Score): Promise<KeyEstimate>
-  /** Asks `POST /edits` for one checked patch. Nothing is applied. */
-  requestEdit(score: Score, request: EditRequest): Promise<EditResult>
+  /**
+   * Asks `POST /edits` for one checked patch. Nothing is applied. Aborting the
+   * signal also stops the server from calling the LLM again.
+   */
+  requestEdit(
+    score: Score,
+    request: EditRequest,
+    signal?: AbortSignal,
+  ): Promise<EditResult>
   /** Turns a Score into a `.mid` file with `POST /exports` (FR20). */
   exportMidi(score: Score): Promise<Blob>
 }
@@ -106,11 +113,12 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(score),
       }),
-    requestEdit: (score, { region, text, model }) =>
+    requestEdit: (score, { region, text, model }, signal) =>
       request<EditResult>('/edits', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ score, region, text, model }),
+        signal,
       }),
     exportMidi: async (score) => {
       const response = await send('/exports', {

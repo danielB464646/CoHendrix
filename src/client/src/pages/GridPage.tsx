@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { ApiClient } from '../api/client'
 import { describeError } from '../api/errors'
 import type {
@@ -10,6 +10,7 @@ import type {
 } from '../api/types'
 import PlayButton from '../audio/PlayButton'
 import { usePlayback } from '../audio/usePlayback'
+import AskingStatus from '../grid/AskingStatus'
 import type { BarsByTrack } from '../grid/bars'
 import { changedBars } from '../grid/changes'
 import EditOutcome from '../grid/EditOutcome'
@@ -57,6 +58,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   } | null>(null)
 
   const playback = usePlayback()
+  const running = useRef<AbortController | null>(null)
 
   useEffect(() => {
     let current = true
@@ -88,13 +90,25 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
     playback.stop()
     setStatus({ kind: 'asking' })
     setChanged(null)
+    const controller = new AbortController()
+    running.current = controller
     try {
-      const result = await api.requestEdit(score, request)
+      const result = await api.requestEdit(score, request, controller.signal)
+      if (controller.signal.aborted) return
       setStatus({ kind: 'done', result })
       if (result.patch) setChanged(changedBars(score, result.patch))
     } catch (error) {
+      if (controller.signal.aborted) return
       setStatus({ kind: 'error', message: describeError(error) })
     }
+  }
+
+  function handleCancel() {
+    running.current?.abort()
+    setStatus({
+      kind: 'decided',
+      message: 'Request cancelled. The sketch is unchanged.',
+    })
   }
 
   function handleAccept(edited: Score) {
@@ -185,11 +199,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
             onRequest={handleRequest}
             busy={status.kind === 'asking'}
           />
-          {status.kind === 'asking' && (
-            <p role="status">
-              Asking the LLM. A good edit can take a few minutes.
-            </p>
-          )}
+          {status.kind === 'asking' && <AskingStatus onCancel={handleCancel} />}
           {status.kind === 'done' && (
             <EditOutcome
               score={score}

@@ -1,9 +1,12 @@
 """Edit requests: a sketch, a region and a request in, a verified patch or an abstain out."""
 
+import asyncio
+import threading
 from collections.abc import Callable
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.concurrency import run_in_threadpool
 
 from cohendrix.api.auth import require_access_key
 from cohendrix.config import Settings, get_settings
@@ -11,6 +14,9 @@ from cohendrix.edit import RegionError, request_edit
 from cohendrix.llm import LLMGateway, get_llm_gateway
 from cohendrix.llm.models import available_models
 from cohendrix.schemas.edit import EditRequest, EditResult
+
+# How often a running request checks whether the producer has cancelled it.
+CANCEL_CHECK_S = 1.0
 
 router = APIRouter(dependencies=[Depends(require_access_key)])
 
@@ -22,7 +28,6 @@ def llm_gateways(
     return lambda model: get_llm_gateway(settings, model)
 
 
-# Not `async`: the LLM call blocks, so FastAPI runs this in a worker thread.
 @router.post(
     "/edits",
     responses={
@@ -33,12 +38,16 @@ def llm_gateways(
         },
     },
 )
-def create_edit(
+async def create_edit(
     request: EditRequest,
+    connection: Request,
     settings: Annotated[Settings, Depends(get_settings)],
     gateways: Annotated[Callable[[str | None], LLMGateway], Depends(llm_gateways)],
 ) -> EditResult:
-    """Ask the LLM for one patch and check it. Nothing is applied or stored."""
+    """Ask the LLM for one patch and check it. Nothing is applied or stored.
+
+    Closing the connection cancels the request: no further LLM call is made.
+    """
     # Only listed models, so that a client cannot spend the budget on any model it likes.
     if request.model and all(
         request.model != option.id for option in available_models(settings).models
@@ -47,7 +56,15 @@ def create_edit(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             "This model is not offered. Reload the page and choose another one.",
         )
+    cancelled = threading.Event()
+    # The LLM call blocks, so it runs in a worker thread.
+    edit = asyncio.create_task(
+        run_in_threadpool(request_edit, request, gateways(request.model), cancelled.is_set)
+    )
+    while not (await asyncio.wait({edit}, timeout=CANCEL_CHECK_S))[0]:
+        if await connection.is_disconnected():
+            cancelled.set()
     try:
-        return request_edit(request, gateways(request.model))
+        return await edit
     except RegionError as error:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(error)) from error

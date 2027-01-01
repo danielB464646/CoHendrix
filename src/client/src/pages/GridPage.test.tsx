@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { EditResult, KeyEstimate } from '../api/types'
-import { ApiError } from '../api/client'
+import { ApiError, type ApiClient } from '../api/client'
 import { crossingBarScore, makeScore } from '../test-scores'
 import GridPage from './GridPage'
 
@@ -41,7 +41,7 @@ function stubApi(result: EditResult = abstained) {
       clear: true,
       keys: ['C major'],
     })),
-    requestEdit: vi.fn(async () => result),
+    requestEdit: vi.fn<ApiClient['requestEdit']>(async () => result),
     exportMidi: vi.fn(async () => new Blob(['MThd'])),
   }
 }
@@ -146,12 +146,46 @@ describe('GridPage: asking for an edit', () => {
     fireEvent.change(request(), { target: { value: '  busier bass  ' } })
     fireEvent.click(send())
 
-    expect(api.requestEdit).toHaveBeenCalledExactlyOnceWith(score, {
-      region: { track_ids: ['track-1', 'track-2'], start_bar: 4, end_bar: 6 },
-      text: 'busier bass',
-    })
+    expect(api.requestEdit).toHaveBeenCalledExactlyOnceWith(
+      score,
+      {
+        region: { track_ids: ['track-1', 'track-2'], start_bar: 4, end_bar: 6 },
+        text: 'busier bass',
+      },
+      expect.any(AbortSignal),
+    )
     await screen.findByText(abstained.reason!)
     expect(markedCells()).toBe(6)
+  })
+
+  it('shows how long the LLM has worked, and cancels the request', async () => {
+    vi.useFakeTimers()
+    try {
+      const api = stubApi()
+      let signal: AbortSignal | undefined
+      api.requestEdit.mockImplementation(((_score, _request, given) => {
+        signal = given
+        return new Promise((_resolve, reject) =>
+          given?.addEventListener('abort', () => reject(new Error('aborted'))),
+        )
+      }) as ApiClient['requestEdit'])
+      render(<GridPage onScoreChange={vi.fn()} score={score} api={api} />)
+      drag(cell(1, 1), cell(1, 2))
+      fireEvent.change(request(), { target: { value: 'busier' } })
+      fireEvent.click(send())
+
+      act(() => vi.advanceTimersByTime(65_000))
+      expect(screen.getByText('1:05')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel request' }))
+      await act(async () => {})
+      expect(signal?.aborted).toBe(true)
+      expect(screen.getByText(/^Request cancelled\./)).toBeInTheDocument()
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+      expect(send()).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('stops marking once the mouse button is released', () => {
@@ -174,10 +208,14 @@ describe('GridPage: asking for an edit', () => {
     fireEvent.change(request(), { target: { value: 'thin it out' } })
     fireEvent.click(send())
 
-    expect(api.requestEdit).toHaveBeenCalledExactlyOnceWith(score, {
-      region: { track_ids: ['track-0', 'track-3'], start_bar: 5, end_bar: 5 },
-      text: 'thin it out',
-    })
+    expect(api.requestEdit).toHaveBeenCalledExactlyOnceWith(
+      score,
+      {
+        region: { track_ids: ['track-0', 'track-3'], start_bar: 5, end_bar: 5 },
+        text: 'thin it out',
+      },
+      expect.any(AbortSignal),
+    )
     await screen.findByText(abstained.reason!)
   })
 
@@ -284,6 +322,7 @@ describe('GridPage: asking for an edit', () => {
     expect(api.requestEdit).toHaveBeenCalledExactlyOnceWith(
       score,
       expect.objectContaining({ model: 'openrouter/b' }),
+      expect.any(AbortSignal),
     )
   })
 
