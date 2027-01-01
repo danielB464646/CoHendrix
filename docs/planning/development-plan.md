@@ -145,9 +145,9 @@ Semester B is assumed to start on 1 Mar 2027.
 | M1 Foundations | Sprint 1 · 23 Nov – 6 Dec | Repo, CI, mock LLM, frozen schemas, Gemini spike, competitor tests | Starts 23 Nov, not early November |
 | M2 Thin slice → Alpha | Sprints 2–3 · to 3 Jan | One region edit with C1, diff, export, run record; customer demo 21 Dec; hackathon 29 Dec | Working Alpha at the hackathon, not in week 7 |
 | M3 Verifier and rules | Sprint 4 + exam period · to 28 Feb | Key, range and grid checks with fixtures and mutants; rule suggestion; raw-LLM baseline | Stretched over the exam period at low capacity |
-| M4 Repair loop | Mar | Repair loop, template-composer fallback, verbal constraints | One month later |
+| M4 Repair loop | Mar | Repair loop, template-composer fallback, verbal constraints; user survey, round 1 on the Alpha ([plan](user-survey-plan.md)) | One month later |
 | M5 Version 1.0 | Apr | Chat windows, model choice, playback, history; acceptance demo with the customer | One month later |
-| M6 Evaluation | May | Measured-quality suite, blind comparison, user study, hardening | Shortened to five weeks |
+| M6 Evaluation | May | Measured-quality suite, blind comparison, user survey round 2, hardening | Shortened to five weeks |
 | Final delivery | Jun | Final report and presentation | Unchanged |
 
 **Exam period, 18 Jan – 28 Feb.** We plan it at low capacity, with work that one person can do alone and that does not block others: the key, range and grid checks with their fixtures and mutants, and the raw-LLM baseline. Nothing in this period depends on a meeting of the whole team.

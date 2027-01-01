@@ -1083,7 +1083,7 @@ The client is one page in the browser. The screenshots show the Alpha with a moc
 | Live LLM | The same requests on real models. We record time, cost and success | By hand, before a change of model or prompt | Built |
 | Browser | A whole edit in Chrome, Firefox and Edge | Before version 1.0 | Planned (M5) |
 | DAW | An exported file opened by a person | Now (#61), and before version 1.0 | Open |
-| Producers | The user survey, and a blind comparison with the customer | M5 and M6 | Planned |
+| Producers | The [user survey](../planning/user-survey-plan.md) in two rounds, and a blind comparison with the customer | March and May 2027 | Planned |
 
 We merge a pull request only after the lint, format, type and test jobs pass and both Docker images build. CI holds no LLM key, so it cannot spend money. On 1 January 2027, 199 server tests and 115 client tests pass.
 
@@ -1126,4 +1126,4 @@ We merge a pull request only after the lint, format, type and test jobs pass and
 | NFR16 | English | Review of every screen | **Met** in the Alpha |
 | NFR17 | No access without the key | Each route without a key, and with a wrong one | **Met** |
 
-Usability and cost have no target yet. Both are set after the M3 baseline (ARD 4.1.5 and 4.1.7). The plan for the user survey is a separate document.
+Usability and cost have no target yet. Both are set after the M3 baseline (ARD 4.1.5 and 4.1.7). The plan for the user survey is a [separate document](../planning/user-survey-plan.md).
