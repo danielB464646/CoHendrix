@@ -195,7 +195,7 @@ cut off when the server stopped.
 `cohendrix.runs.replay(run)` processes the stored replies again without the LLM and gives
 the same verdicts and the same sketch (NFR9). API keys are never recorded (NFR12).
 
-The tests of this part need PostgreSQL and are skipped without it; CI always runs them.
+The tests of run records and of the [full flow](tests/server/test_full_flow.py) (upload, edit, C1, decision, export, record) need PostgreSQL and are skipped without it; CI always runs them.
 They empty the database they get, so use a separate one:
 
 ```sh
