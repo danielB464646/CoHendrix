@@ -12,7 +12,7 @@ import pytest
 from alembic import command
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
-from sqlalchemy import create_engine, make_url, text
+from sqlalchemy import create_engine, make_url
 
 from cohendrix.api.edits import llm_gateways
 from cohendrix.api.runs import run_store
@@ -120,29 +120,6 @@ def test_the_api_key_never_reaches_the_record(monkeypatch: pytest.MonkeyPatch) -
 
 
 # The tests below need PostgreSQL. CI always runs them; see the README for running them here.
-
-
-@pytest.fixture(scope="session")
-def database() -> RunStore:
-    address = os.environ.get("TEST_DATABASE_URL")
-    if not address:
-        if os.environ.get("CI"):
-            pytest.fail("CI must set TEST_DATABASE_URL")
-        pytest.skip("needs PostgreSQL: set TEST_DATABASE_URL")
-    url = make_url(address)
-    # Every test empties the table, so never a database somebody works with.
-    assert url.database and url.database.endswith("_test")
-    with create_engine(url).begin() as connection:
-        connection.execute(text("DROP SCHEMA public CASCADE"))
-        connection.execute(text("CREATE SCHEMA public"))
-    return RunStore(url)
-
-
-@pytest.fixture
-def store(database: RunStore) -> RunStore:
-    for run in database.list(200):
-        assert database.delete(UUID(run.id))
-    return database
 
 
 @pytest.fixture

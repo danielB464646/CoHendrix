@@ -74,6 +74,7 @@ def migration_config(connection: Connection | None = None) -> Config:
 
 class RunStore:
     def __init__(self, url: URL) -> None:
+        self.url = url
         self._engine = create_engine(
             url, pool_pre_ping=True, connect_args={"connect_timeout": 5}, hide_parameters=True
         )
