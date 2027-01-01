@@ -95,7 +95,7 @@ gantt
     Thin slice end to end (C1)        :w7, 2026-12-07, 2026-12-21
     Run record                        :w8, 2026-12-10, 2026-12-21
     Customer feedback, Alpha polish   :w9, 2026-12-21, 2027-01-04
-    ADD and user-survey plan          :w10, 2026-12-21, 2027-01-12
+    ADD and user-survey plan          :w10, 2026-12-21, 2027-01-06
     Key suggestion (M3 starts)        :w11, 2027-01-04, 2027-01-18
     section Milestones
     Seminar - ARD oral, Alpha plan    :milestone, m1, 2026-12-01, 0d
@@ -110,7 +110,7 @@ gantt
 | Sprint 1 | 23 Nov – 6 Dec | Foundations: repo, CI with a mock LLM, frozen schemas, MIDI import/export, first GUI screen, Gemini spike. On 1 Dec we show the plan and whatever runs by then. |
 | Sprint 2 | 7 Dec – 20 Dec | Thin slice end to end: upload → lock a region → Gemini patch → C1 check or abstain → diff → export, with a run record. Demo-ready by 20 Dec. |
 | Sprint 3 | 21 Dec – 3 Jan | Customer demo on 21 Dec; fix what the customer finds; working Alpha at the hackathon on 29 Dec. Start the ADD. Decide the area owners. |
-| Sprint 4 | 4 Jan – 17 Jan | Phase 2 begins. Finish the ADD and user-survey plan for the 12 Jan meeting; start key suggestion (M3). |
+| Sprint 4 | 4 Jan – 17 Jan | Phase 2 begins. Submit the ADD and user-survey plan on Teams by 5 Jan, and present them on 12 Jan; start key suggestion (M3). |
 
 ## Gantt — whole project
 
@@ -124,7 +124,7 @@ gantt
     section Phases
     M1 Foundations, contracts           :p1, 2026-11-23, 2026-12-07
     M2 Thin slice to Alpha              :p2, 2026-12-07, 2027-01-04
-    Iteration 1 - ADD, survey plan      :p3, 2026-12-21, 2027-01-13
+    Iteration 1 - ADD, survey plan      :p3, 2026-12-21, 2027-01-06
     M3 Verifier C2-C4, rule suggestion  :p4, 2027-01-04, 2027-03-01
     Exam period (low capacity)          :done, ex, 2027-01-18, 2027-03-01
     M4 Repair loop, fallback            :p5, 2027-03-01, 2027-03-29

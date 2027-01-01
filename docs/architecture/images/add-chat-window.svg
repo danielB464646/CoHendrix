@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 500" font-family="Segoe UI, Arial, sans-serif">
+<rect x="1" y="1" width="898" height="498" fill="#fff" stroke="#9aa4b2" rx="8"/>
+<rect x="1" y="1" width="178" height="498" fill="#f3f5f8" stroke="#9aa4b2" rx="8"/>
+<text x="16" y="30" font-size="15" font-weight="bold" fill="#222" text-anchor="start">Windows</text>
+<rect x="12" y="48" width="154" height="46" fill="#dfe8fb" stroke="#9aa4b2" rx="4"/>
+<text x="22" y="68" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Summer idea</text>
+<text x="22" y="85" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Edit ready</text>
+<rect x="12" y="104" width="154" height="46" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="22" y="124" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Night drive</text>
+<text x="22" y="141" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Asking… 0:24</text>
+<rect x="12" y="160" width="154" height="46" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="22" y="180" font-size="13" font-weight="bold" fill="#222" text-anchor="start">Untitled</text>
+<text x="22" y="197" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Empty</text>
+<rect x="12" y="222" width="154" height="30" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="89" y="242" font-size="12" font-weight="normal" fill="#222" text-anchor="middle">+ New window</text>
+<text x="198" y="30" font-size="16" font-weight="bold" fill="#222" text-anchor="start">Summer idea</text>
+<text x="198" y="50" font-size="12" font-weight="normal" fill="#555" text-anchor="start">4 tracks, 8 bars in 4/4</text>
+<rect x="470" y="16" width="150" height="26" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="480" y="34" font-size="12" font-weight="normal" fill="#222" text-anchor="start">Model: default ▾</text>
+<rect x="366" y="16" width="96" height="26" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="414" y="34" font-size="12" font-weight="normal" fill="#222" text-anchor="middle">New version</text>
+<text x="198" y="92" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Bass</text>
+<rect x="250" y="68" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="296" y="68" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="342" y="68" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="388" y="68" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="434" y="68" width="46" height="38" fill="#3d70e0" stroke="#fff" rx="0"/>
+<rect x="480" y="68" width="46" height="38" fill="#3d70e0" stroke="#fff" rx="0"/>
+<rect x="526" y="68" width="46" height="38" fill="#3d70e0" stroke="#fff" rx="0"/>
+<rect x="572" y="68" width="46" height="38" fill="#3d70e0" stroke="#fff" rx="0"/>
+<text x="198" y="130" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Chords</text>
+<rect x="250" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="296" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="342" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="388" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="434" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="480" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="526" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="572" y="106" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<text x="198" y="168" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Lead</text>
+<rect x="250" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="296" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="342" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="388" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="434" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="480" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="526" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<rect x="572" y="144" width="46" height="38" fill="#bccdf5" stroke="#fff" rx="0"/>
+<text x="198" y="206" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Drums</text>
+<rect x="250" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="296" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="342" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="388" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="434" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="480" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="526" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<rect x="572" y="182" width="46" height="38" fill="#f2cfb6" stroke="#fff" rx="0"/>
+<text x="198" y="246" font-size="12" font-weight="normal" fill="#222" text-anchor="start">What should change?</text>
+<rect x="198" y="254" width="420" height="54" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="208" y="276" font-size="12" font-weight="normal" fill="#555" text-anchor="start">Make the bass line busier</text>
+<rect x="198" y="318" width="110" height="28" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="253" y="337" font-size="12" font-weight="normal" fill="#222" text-anchor="middle">Ask for an edit</text>
+<rect x="198" y="358" width="420" height="126" fill="#f6faf6" stroke="#9aa4b2" rx="4"/>
+<text x="210" y="380" font-size="14" font-weight="bold" fill="#222" text-anchor="start">Edit ready</text>
+<text x="210" y="400" font-size="12" font-weight="normal" fill="#222" text-anchor="start">Protected bars ✓   Key ✓   Bass range ✓   Grid ✓</text>
+<text x="210" y="422" font-size="12" font-weight="normal" fill="#222" text-anchor="start">▶ Before     ▶ After     16 added, 0 removed, 8 changed</text>
+<rect x="210" y="438" width="80" height="28" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="250" y="457" font-size="12" font-weight="normal" fill="#222" text-anchor="middle">Accept</text>
+<rect x="300" y="438" width="80" height="28" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="340" y="457" font-size="12" font-weight="normal" fill="#222" text-anchor="middle">Reject</text>
+<rect x="390" y="438" width="96" height="28" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="438" y="457" font-size="12" font-weight="normal" fill="#222" text-anchor="middle">Export .mid</text>
+<line x1="638" y1="1" x2="638" y2="499" stroke="#9aa4b2"/>
+<text x="654" y="30" font-size="15" font-weight="bold" fill="#222" text-anchor="start">Rules</text>
+<rect x="650" y="42" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="60" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Key: A minor</text>
+<text x="660" y="76" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Confirmed</text>
+<rect x="650" y="90" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="108" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Bass: E1 to C3</text>
+<text x="660" y="124" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Confirmed, from your words</text>
+<rect x="650" y="138" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="156" font-size="12" font-weight="bold" fill="#222" text-anchor="start">Grid: 1/16</text>
+<text x="660" y="172" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Suggested:  ✓  ✎  ✕</text>
+<rect x="650" y="186" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="204" font-size="12" font-weight="bold" fill="#222" text-anchor="start">“Make it warmer”</text>
+<text x="660" y="220" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Guidance only, not verified</text>
+<rect x="650" y="236" width="236" height="28" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="255" font-size="12" font-weight="normal" fill="#777" text-anchor="start">Add a rule in your own words…</text>
+<text x="654" y="290" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Chords (optional), reference files: 2 of 10</text>
+<text x="654" y="324" font-size="15" font-weight="bold" fill="#222" text-anchor="start">History</text>
+<rect x="650" y="336" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="354" font-size="12" font-weight="normal" fill="#222" text-anchor="start">Busier bass, bars 5–8</text>
+<text x="660" y="370" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Waiting for you</text>
+<rect x="650" y="384" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="402" font-size="12" font-weight="normal" fill="#222" text-anchor="start">Simpler drums, bars 1–4</text>
+<text x="660" y="418" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Accepted</text>
+<rect x="650" y="432" width="236" height="42" fill="#fff" stroke="#9aa4b2" rx="4"/>
+<text x="660" y="450" font-size="12" font-weight="normal" fill="#222" text-anchor="start">New lead, bars 3–4</text>
+<text x="660" y="466" font-size="11" font-weight="normal" fill="#555" text-anchor="start">Blocked: key</text>
+</svg>
