@@ -1,5 +1,6 @@
 import { readApiConfig, type ApiConfig } from './config'
 import type {
+  Decision,
   EditRequest,
   EditResult,
   Health,
@@ -59,6 +60,8 @@ export interface ApiClient {
     request: EditRequest,
     signal?: AbortSignal,
   ): Promise<EditResult>
+  /** Adds the producer's decision to a run record (FR18). */
+  recordDecision(runId: string, decision: Decision): Promise<void>
   /** Turns a Score into a `.mid` file with `POST /exports` (FR20). */
   exportMidi(score: Score): Promise<Blob>
 }
@@ -120,6 +123,13 @@ export function createApiClient(options: ApiClientOptions = {}): ApiClient {
         body: JSON.stringify({ score, region, text, model }),
         signal,
       }),
+    recordDecision: async (runId, decision) => {
+      await send(`/runs/${runId}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ decision }),
+      })
+    },
     exportMidi: async (score) => {
       const response = await send('/exports', {
         method: 'POST',

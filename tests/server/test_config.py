@@ -15,7 +15,9 @@ def test_settings_come_from_environment(monkeypatch: pytest.MonkeyPatch) -> None
 
     assert settings.postgres_host == "db"
     assert settings.gemini_api_key.get_secret_value() == "key-123"
-    assert settings.database_url == "postgresql://cohendrix:s3cret@db:5432/cohendrix"
+    assert settings.database_url.render_as_string(hide_password=False) == (
+        "postgresql+psycopg://cohendrix:s3cret@db:5432/cohendrix"
+    )
 
 
 def test_secrets_are_hidden_when_printed(monkeypatch: pytest.MonkeyPatch) -> None:

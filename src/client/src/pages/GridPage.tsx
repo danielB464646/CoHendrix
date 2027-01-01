@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { ApiClient } from '../api/client'
 import { describeError } from '../api/errors'
 import type {
+  Decision,
   EditRequest,
   EditResult,
   KeyEstimate,
@@ -32,7 +33,11 @@ interface GridPageProps {
   onScoreChange: (score: Score) => void
   api: Pick<
     ApiClient,
-    'listModels' | 'estimateKey' | 'requestEdit' | 'exportMidi'
+    | 'listModels'
+    | 'estimateKey'
+    | 'requestEdit'
+    | 'recordDecision'
+    | 'exportMidi'
   >
 }
 
@@ -111,22 +116,36 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
     })
   }
 
+  /** The decision holds even if the record of it fails; the producer is told. */
+  function decide(decision: Decision, message: string) {
+    const runId = status.kind === 'done' ? status.result.run_id : null
+    setStatus({ kind: 'decided', message })
+    if (!runId) return
+    api.recordDecision(runId, decision).catch(() =>
+      setStatus((current) =>
+        current.kind === 'decided'
+          ? {
+              kind: 'decided',
+              message: `${message} The server could not record the decision.`,
+            }
+          : current,
+      ),
+    )
+  }
+
   function handleAccept(edited: Score) {
     playback.stop()
     onScoreChange(edited)
-    setStatus({
-      kind: 'decided',
-      message: 'Edit accepted. It is part of the sketch and of the export.',
-    })
+    decide(
+      'accepted',
+      'Edit accepted. It is part of the sketch and of the export.',
+    )
   }
 
   function handleReject() {
     playback.stop()
     setChanged(null)
-    setStatus({
-      kind: 'decided',
-      message: 'Edit rejected. The sketch is unchanged.',
-    })
+    decide('rejected', 'Edit rejected. The sketch is unchanged.')
   }
 
   function handleRegionChange(next: RegionDraft) {

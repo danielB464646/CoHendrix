@@ -26,47 +26,91 @@ CoHendrix is the university software-engineering team repository. It is the know
 
 Read [`CONTEXT.md`](CONTEXT.md) and the latest [`CHANGELOG.md`](CHANGELOG.md) entry before changing anything. Follow [`AGENTS.md`](AGENTS.md) for where new material goes.
 
-## Run the server
+## Run the project
 
-The server is Python 3.13, FastAPI and Pydantic, managed with [uv](https://docs.astral.sh/uv/). Code lives in `src/server/cohendrix/`, tests in `tests/server/`. Schema models go in `cohendrix/schemas/` (S1-07 to S1-09) and the verifier in `cohendrix/verifier/` (S1-25).
+Two ways: everything in Docker, to try the app, or the server and the client on your computer, to change the code. Both need the settings of step 1. [Already have the project?](#update-an-existing-copy) shows what to do after a pull.
 
-First, once:
+### 1. Get the code and make your `.env`
 
 ```sh
-git clone https://github.com/danielB464646/CoHendrix.git && cd CoHendrix
-cp .env.example .env        # then set POSTGRES_PASSWORD; ACCESS_KEY works as is locally; GEMINI_API_KEY can stay empty
+git clone https://github.com/danielB464646/CoHendrix.git
+cd CoHendrix
+cp .env.example .env
 ```
 
-> **Already set up before December 2026?** Uploading a sketch now needs an access key (S1-06, NFR17). After you pull, do this once, or uploads fail with "Missing or invalid access key" or "The server has no access key configured":
->
-> 1. Add `ACCESS_KEY=dev-key-change-me` to the `.env` file at the repository root.
-> 2. If you run the web client with `npm run dev`, also add `VITE_ACCESS_KEY=dev-key-change-me` to `src/client/.env.local` (create the file if it does not exist), then restart `npm run dev`.
-> 3. If you use Docker, run `docker compose up --build` (with `--build`) so the client is rebuilt with the key.
->
-> The two values must be the same. Any value works locally; `dev-key-change-me` is the one in the example files.
+Open `.env` and set these lines. The others can stay as they are.
 
-### With Docker
+| Line in `.env` | Set it to | Why |
+| --- | --- | --- |
+| `POSTGRES_PORT` | `5433` if PostgreSQL is already installed on your computer, otherwise leave `5432` | Two databases cannot share a port |
+| `POSTGRES_PASSWORD` | Any password you choose | The database is created with it on its first start |
+| `RECORD_RUNS` | `true` | Keeps a [record of every edit request](#run-records). With `true` the database must be running, or edits are refused. Docker Compose ignores this line and always records |
+| `LLM_PROVIDER` | `litellm` | Asks a real model. With `mock` nothing is spent, but edit requests fail unless you give it [recorded replies](#the-llm) |
+| `GEMINI_API_KEY` | Your key from https://aistudio.google.com/apikey | For the default model |
+| `OPENROUTER_API_KEY` | A key from https://openrouter.ai/keys, or empty | Only for Claude, GPT, Grok and other paid models |
 
-Needs Docker with Compose v2.
+`.env` holds your keys. It is git-ignored: never commit it, and never paste a key into a chat, an issue or a pull request.
+
+### 2a. Everything in Docker
+
+Needs [Docker Desktop](https://docs.docker.com/get-started/get-docker/), and it must be running.
 
 ```sh
 docker compose up --build
-curl http://localhost:8000/health   # {"status":"ok","version":"0.1.0"}
 ```
 
-This starts the server on port 8000, the web client on http://localhost:8080 and PostgreSQL 17 on port 5432. The database has no tables yet; they start with run records in Sprint 2. Stop with `Ctrl+C`; `docker compose down -v` also deletes the database volume.
+Open http://localhost:8080. Stop with `Ctrl+C`.
 
-### Without Docker
+### 2b. Server and client on your computer
 
-Install uv (`curl -LsSf https://astral.sh/uv/install.sh | sh`, or `pip install uv`). uv downloads Python 3.13 itself if you do not have it.
+Needs Docker Desktop for the database, [uv](https://docs.astral.sh/uv/getting-started/installation/) (it installs Python 3.13 itself) and Node 24 or later. Use two terminals.
+
+Terminal 1, from the root of the project: the database and the server.
 
 ```sh
-uv sync                                                  # creates .venv with pinned versions from uv.lock
+docker compose up -d db
+uv sync
 uv run uvicorn cohendrix.main:app --reload
-curl http://localhost:8000/health
 ```
 
-The server does not use the database yet, so you do not need PostgreSQL to run it. API docs are at http://localhost:8000/docs.
+Terminal 2: the client. Copy its settings file once; its access key already matches the one in `.env.example`.
+
+```sh
+cd src/client
+cp .env.example .env.local
+npm ci
+npm run dev
+```
+
+Open http://localhost:5173. The server runs at http://localhost:8000, with its API docs at http://localhost:8000/docs. Restart the server after you change `.env`.
+
+To work without Docker, set `RECORD_RUNS=false` and skip `docker compose up -d db`. Everything works, but edit requests are not recorded.
+
+### Update an existing copy
+
+After every pull, from the root of the project:
+
+```sh
+uv sync
+npm ci --prefix src/client
+```
+
+**New in January 2027:** edit requests are recorded in PostgreSQL. Add `RECORD_RUNS=true` to your `.env` (and set `POSTGRES_PORT=5433` if PostgreSQL is already installed on your computer), run `docker compose up -d db`, and restart the server. Without the new line the app works as before and records nothing.
+
+### If something does not work
+
+| What you see | What to do |
+| --- | --- |
+| "The server cannot reach its database" | Start Docker Desktop and run `docker compose up -d db`, or set `RECORD_RUNS=false` and restart the server |
+| The server log says `password authentication failed` | If PostgreSQL is also installed on your computer, the server may be talking to that one: set `POSTGRES_PORT=5433` as above. Otherwise, the database keeps the password of its first start. Put that password back in `.env`, or start over with `docker compose down -v`, which **deletes every record** |
+| `port is already allocated` or `ports are not available` for 5432 | Another PostgreSQL uses the port. Set `POSTGRES_PORT=5433` in `.env`, run `docker compose up -d db` again and restart the server |
+| A change in `.env` has no effect in VS Code | VS Code can copy `.env` into a terminal when it opens, and those old values win. Close the terminal, open a new one and start the server there |
+| "Missing or invalid access key" | `ACCESS_KEY` in `.env` and `VITE_ACCESS_KEY` in `src/client/.env.local` must be the same. Restart both, or rebuild with `docker compose up --build` |
+| "The LLM returned an error" on every edit | Check `LLM_PROVIDER=litellm` and the key in `.env`, and restart the server |
+
+## The server
+
+The server is Python 3.13, FastAPI and Pydantic, managed with [uv](https://docs.astral.sh/uv/). Code lives in `src/server/cohendrix/`, tests in `tests/server/`. Schema models are in `cohendrix/schemas/` and the verifier in `cohendrix/verifier/`.
 
 ### Score and MIDI import
 
@@ -116,6 +160,49 @@ gets release velocity 64, a changed note keeps its own. `POST /edits` also expor
 the result and reads it back, and abstains if any note came out different. That
 happens when a new note sits inside a longer one of the same pitch, because a MIDI
 release does not say which note it ends.
+
+### Run records
+
+The server keeps a record of every edit request in PostgreSQL (FR18): the sketch, the
+region, the request and the model; every LLM reply or error with its check, time, tokens
+and cost; and the outcome. [Run the project](#run-the-project) says how to turn it on.
+
+**One record is one request**, not one song and not one session: three requests on the
+same sketch make three records, each with the sketch as it was at that moment. There are
+no chat windows yet, so all records are in one list and nothing links those of the same
+sketch. When windows are added (FR22, FR23), each record will belong to a window, and the
+records of a window will be its history.
+
+To see your records, open http://localhost:8000/docs, choose `GET /runs`, and enter your
+`ACCESS_KEY` as `x-access-key`.
+
+If recording is on and the database cannot be reached, edit requests are refused with
+status 503 before the LLM is called. The server creates and updates its tables itself
+(Alembic, `cohendrix/migrations`).
+
+| Route | What it does |
+| --- | --- |
+| `GET /runs?limit=50` | The latest runs, newest first, without the sketches |
+| `GET /runs/{id}` | The whole record |
+| `POST /runs/{id}/decision` | `{"decision": "accepted"}` or `"rejected"`; the client sends it |
+| `DELETE /runs/{id}` | Deletes the record with its sketch (NFR11) |
+
+`POST /edits` returns the `run_id`. A run is `ready` until the producer decides;
+then `accepted` or `rejected`. Without an edit it is `blocked` (our code refused every
+patch), `failed` (no answer from the LLM) or `cancelled`. A run that stays `running` was
+cut off when the server stopped.
+
+`cohendrix.runs.replay(run)` processes the stored replies again without the LLM and gives
+the same verdicts and the same sketch (NFR9). API keys are never recorded (NFR12).
+
+The tests of this part need PostgreSQL and are skipped without it; CI always runs them.
+They empty the database they get, so use a separate one:
+
+```sh
+docker run --rm -d --name cohendrix-test-db -e POSTGRES_PASSWORD=test -e POSTGRES_DB=cohendrix_test -p 5433:5432 postgres:17
+TEST_DATABASE_URL=postgresql+psycopg://postgres:test@127.0.0.1:5433/cohendrix_test uv run pytest
+docker stop cohendrix-test-db
+```
 
 ### Key of the sketch
 
@@ -203,17 +290,9 @@ Each runs with one command from the repository root:
 
 Add a dependency with `uv add <package>` (or `uv add --dev <package>` for tools) and commit both `pyproject.toml` and `uv.lock`.
 
-## Run the web client
+## The web client
 
-The client is React 19 and TypeScript, built with [Vite](https://vite.dev/), in `src/client/`. It needs Node 24 or later. Run every command below from `src/client/`.
-
-```sh
-cd src/client
-npm ci            # installs pinned versions from package-lock.json
-npm run dev       # http://localhost:5173, reloads on save
-```
-
-`docker compose up --build` also builds the client and serves it with nginx on http://localhost:8080.
+The client is React 19 and TypeScript, built with [Vite](https://vite.dev/), in `src/client/`. [Run the project](#run-the-project) says how to start it; Docker Compose serves the built client with nginx. Run every command below from `src/client/`.
 
 The app shell (`src/App.tsx`) switches between an upload page and a grid page (`src/pages/`). On the upload page (S1-16) the producer chooses a `.mid` file and uploads it to `POST /sketches`; on success the grid page opens with the returned Score, and on rejection the page shows the server's reason (FR25). The grid page (S1-17) shows the Score as a track × bar grid (`src/grid/`): a row per track (drum tracks marked), a column per bar, and a filled cell where the track has notes in that bar. A note that ends exactly on a bar line does not fill the next bar, as in the Score contract. Each cell also draws its notes, by time and pitch, for looking only. After an edit, the bars it changes are green with a dot, and two small grids show the edited tracks before and after. While playing, a line moves over the tracks. `src/audio/` plays the sketch, or only the marked tracks and bars when some are marked, and an edit before and after (FR21), with pause, using Tone.js. Piano channels (General MIDI programs 1 to 8) play recordings of a real piano, loaded on the first play from `public/piano/`; drum tracks play recordings of a real drum kit from `public/drums/`, except percussion that has no recording there; everything else uses simple synths, so it will not sound like the DAW. The piano is the Salamander Grand Piano by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)); the drums are Virtuosity Drums by Versilian Studios and Karoryfer Samples (CC0). Playback follows the sustain pedal (MIDI controller 64): a note that ends while the pedal is down sounds until the pedal is lifted or the same pitch is played again on that channel. The grid still draws the written length. The shell uses a state switch rather than a router: there are two pages, and the grid shows a Score held in memory, so there is no URL worth linking to yet.
 

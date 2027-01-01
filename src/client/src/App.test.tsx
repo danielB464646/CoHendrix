@@ -11,6 +11,7 @@ const api: ApiClient = {
   listModels: vi.fn(async () => ({ default: '', models: [] })),
   estimateKey: vi.fn(async () => ({ clear: false, keys: [] })),
   requestEdit: vi.fn(),
+  recordDecision: vi.fn(),
   exportMidi: vi.fn(),
 }
 

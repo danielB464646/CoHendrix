@@ -23,6 +23,7 @@ const abstained: EditResult = {
   check: null,
   reason: 'The LLM did not answer in time. Try again.',
   model: null,
+  run_id: null,
 }
 
 const modelList = {
@@ -42,6 +43,7 @@ function stubApi(result: EditResult = abstained) {
       keys: ['C major'],
     })),
     requestEdit: vi.fn<ApiClient['requestEdit']>(async () => result),
+    recordDecision: vi.fn(async () => {}),
     exportMidi: vi.fn(async () => new Blob(['MThd'])),
   }
 }
@@ -263,22 +265,18 @@ describe('GridPage: asking for an edit', () => {
     check: { verdict: 'pass', violations: [] },
     reason: null,
     model: 'mock',
+    run_id: 'run-1',
   }
 
   it.each([
-    ['Accept edit', 'Edit accepted.', 1, 'true'],
-    ['Reject edit', 'Edit rejected.', 0, 'false'],
+    ['Accept edit', 'Edit accepted.', 1, 'true', 'accepted'],
+    ['Reject edit', 'Edit rejected.', 0, 'false', 'rejected'],
   ])(
     'lists a checked edit and offers: %s',
-    async (button, message, calls, stillColored) => {
+    async (button, message, calls, stillColored, decision) => {
       const onScoreChange = vi.fn()
-      render(
-        <GridPage
-          score={score}
-          onScoreChange={onScoreChange}
-          api={stubApi(verified)}
-        />,
-      )
+      const api = stubApi(verified)
+      render(<GridPage score={score} onScoreChange={onScoreChange} api={api} />)
       sendRequest()
       expect(screen.getByRole('button', { name: 'Asking…' })).toBeDisabled()
       await screen.findByText('Edit ready: it touches no protected bar')
@@ -304,8 +302,27 @@ describe('GridPage: asking for an edit', () => {
       expect(screen.getByRole('status')).toHaveTextContent(message)
       expect(cell(1, 1)).toHaveAttribute('data-changed', stillColored)
       expect(onScoreChange.mock.calls).toEqual(calls ? [[edited]] : [])
+      expect(api.recordDecision).toHaveBeenCalledExactlyOnceWith(
+        'run-1',
+        decision,
+      )
     },
   )
+
+  it('keeps the decision when the server cannot record it', async () => {
+    const onScoreChange = vi.fn()
+    const api = stubApi(verified)
+    api.recordDecision.mockRejectedValue(new ApiError(503, 'no database'))
+    render(<GridPage score={score} onScoreChange={onScoreChange} api={api} />)
+    sendRequest()
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept edit' }))
+    expect(
+      await screen.findByText(
+        /^Edit accepted\..*The server could not record the decision\.$/,
+      ),
+    ).toBeVisible()
+    expect(onScoreChange).toHaveBeenCalledExactlyOnceWith(edited)
+  })
 
   const press = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }))

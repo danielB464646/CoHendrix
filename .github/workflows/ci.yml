@@ -30,6 +30,19 @@ jobs:
     name: Server
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # For the run record tests (FR18). The same version as compose.yaml.
+    services:
+      db:
+        image: postgres:17
+        env:
+          POSTGRES_DB: cohendrix_test
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 2s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql+psycopg://postgres:test@localhost:5432/cohendrix_test
     steps:
       - uses: actions/checkout@v5
 
