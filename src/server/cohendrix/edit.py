@@ -34,7 +34,7 @@ from cohendrix.verifier.c1 import C1Result, check_protected_bars
 
 logger = logging.getLogger(__name__)
 
-# Quality comes before speed for now, so a request has no total time limit (ADR 0017).
+# Quality comes before speed for now, so a request has no total time limit (ADR 0019).
 MAX_PATCHES = 4  # the first patch and up to 3 repairs (FR17)
 MAX_FAILED_CALLS = 8  # calls that brought no patch, such as an overloaded model
 RETRY_WAIT_S = 3.0  # and longer after each failed call, up to 5 times this

@@ -1,6 +1,15 @@
 # Co-Hendrix — Application Requirements Document (ARD)
 
-> **Draft status:** Abstract and Chapters 1–5 approved by the team, then revised in a review pass (15 Nov 2026; decisions in ADRs 0002–0012). Appendices A–D drafted, awaiting team review. Risk owners are still open, and the final pass (numbering, figures) is not done yet.
+> **Status, January 2027:** Abstract and Chapters 1–5 approved by the team, revised in a review pass (15 Nov 2026; ADRs 0002–0012) and brought up to date after the Alpha (Jan 2027). Appendices A–D drafted, awaiting team review. The final pass (numbering, figures) is not done yet.
+>
+> **What changed since November:**
+>
+> - The time limit applies to each LLM call, not to the whole request, and failed calls are tried again (NFR2, NFR5, NFR8, FR17; ADR 0019).
+> - The producer can cancel a running request (FR27, new).
+> - The calendar matches the real start of the project, 23 Nov 2026 (Table 7).
+> - The technologies, the LLM provider and the budget are decided (4.1.7, 4.2).
+> - Chapter 5 says what the Alpha includes and which of its conditions are met.
+> - Details added from building it: why a patch is refused (3.4), what a run record holds (3.6), limits on files (3.1), and OpenRouter (NFR11).
 
 **Project:** Co-Hendrix — a verified AI tool that generates and edits multi-track MIDI within the rules you set
 
@@ -17,7 +26,7 @@
 
 **Customer:** DJ LIRANO (Liron Goldvaser), producer and DJ
 
-**Course:** SE Senior Project, Ben-Gurion University · November 2026
+**Course:** SE Senior Project, Ben-Gurion University · January 2027
 
 ---
 
@@ -165,7 +174,7 @@ From the producer's point of view, Co-Hendrix offers the following capabilities:
 2. **Import a sketch** — upload a `.mid` file into a chat window and see its tracks and bars.
 3. **Set rules** — state constraints in words, and/or review the rules Co-Hendrix suggests from the sketch (key, pitch range, rhythm grid). Confirm, edit or reject each rule. Only confirmed rules are enforced. Optionally, upload reference files as style examples for the LLM.
 4. **Select a region** — lock the tracks and bars the request may change. Everything outside the region is protected.
-5. **Ask for a change** — edit the notes already in the region, or generate a new part in an empty region.
+5. **Ask for a change** — edit the notes already in the region, or generate a new part in an empty region. A running request can be cancelled.
 6. **Review the result** — see and play back what changed in the region, and whether every check passed; if a check failed, see which rule failed.
 7. **Accept or reject** — accept a valid patch as a whole, or reject it and keep the region as it was. The producer may then send a new request for the same region.
 8. **Export** — download the verified result as a `.mid` file and continue in the DAW.
@@ -181,7 +190,7 @@ For each request, Co-Hendrix performs the following steps (without implementatio
 3. **Verify.** Check the patch in code, independently of the LLM:
    - no note outside the locked region is added, removed or changed;
    - every confirmed rule (for example key, pitch range, rhythm grid) holds.
-4. **Repair or abstain.** If a check fails, Co-Hendrix returns the exact violations to the LLM — telling it what to fix — and asks for a corrected patch. It retries up to 3 times. If the patch still fails after the third repair, or the LLM returns an error, Co-Hendrix abstains: the patch is not applied, the file stays as it was, and the producer is told which rule failed.
+4. **Repair or abstain.** If a check fails, Co-Hendrix returns the exact violations to the LLM — telling it what to fix — and asks for a corrected patch. It retries up to 3 times. If the patch still fails after the third repair, or the LLM gives no answer, Co-Hendrix abstains: the patch is not applied, the file stays as it was, and the producer is told which rule failed.
 5. **Present.** Show a verified patch to the producer for acceptance. Only an accepted, verified patch changes the sketch.
 6. **Record.** Store a run record of the request — what was asked, which model was used, what the LLM returned, and the result of each check — so that the run can be reviewed, and its processing re-run on the stored LLM outputs.
 
@@ -205,7 +214,7 @@ Co-Hendrix has no special hardware interfaces. The producer uses an ordinary per
 
 - **Producer interface.** The interface through which the producer uploads files, states requests and constraints, confirms rules, reviews results, and downloads the exported file.
 - **MIDI files.** Co-Hendrix reads and writes standard MIDI files (`.mid`). This is its only interface to the producer's DAW and to the reference library: files are moved by hand, and there is no plugin or live connection to any DAW.
-- **LLM provider API.** Co-Hendrix sends prompts to an external cloud LLM over its API and receives proposed patches. The provider is swappable, and the producer chooses the model for each chat window from a list of supported models. The provider for the first sprint has not been chosen yet.
+- **LLM provider API.** Co-Hendrix sends prompts to an external cloud LLM over its API and receives proposed patches. The provider is swappable, and the producer chooses the model for each chat window from a list of supported models. During development the default is Gemini, and other models are available through OpenRouter (4.1.7).
 
 #### 1.6.3 Events
 
@@ -219,6 +228,7 @@ Co-Hendrix has no special hardware interfaces. The producer uses an ordinary per
 - A suggested or stated rule is confirmed, edited or rejected.
 - A region is selected.
 - A request is submitted.
+- A running request is cancelled.
 - A valid patch is accepted or rejected.
 - An export is requested.
 
@@ -304,6 +314,8 @@ Dashed lines to the DAW: files the producer moves by hand.
 
 - The producer locks exactly one region per request, and Co-Hendrix asks the LLM for exactly one patch for that region.
 - Co-Hendrix verifies every patch in code. If a check fails, it returns the exact violations to the LLM and asks for a corrected patch, up to 3 times. If the patch still fails, or the LLM fails, Co-Hendrix abstains: nothing is applied, the file is unchanged, and the producer sees what failed.
+- An LLM call that returns an error is tried again and does not count as a repair. The LLM has failed when 8 calls of one request returned an error, when one call passed the 5-minute limit (NFR2), or when the provider refuses the call, for example because there is no credit left.
+- While a request runs, the producer sees how long it has taken and can cancel it (FR27).
 - The producer accepts or rejects a valid patch only as a whole. After a rejection, the region stays as it was and the producer may send a new request for the same region.
 
 Figure 3 shows one request from start to end. The same diagram serves all four request use cases; they differ only as follows:
@@ -342,7 +354,7 @@ sequenceDiagram
             P->>C: Reject
             C-->>P: Region unchanged, producer may retry
         end
-    else Still failing after 3 repairs, or LLM error
+    else Still failing after 3 repairs, or the LLM failed
         C-->>P: Blocked, shows which rule failed, file unchanged
     end
 ```
@@ -353,6 +365,7 @@ How to read Figure 3:
 - Steps 4–5 are the checks Co-Hendrix runs in code.
 - The **loop** is the repair cycle from alternative flows 5.a in UC1–UC4. It runs only when a check fails, and at most 3 times.
 - The outer **alt** shows the two possible endings: a valid patch that the producer accepts or rejects, or a blocked request (alternative flows 4.a and 5.b). In both cases nothing outside the locked region can change.
+- The diagram leaves out a failed LLM call that is tried again, and a request that the producer cancels (alternative flow 4.b).
 
 ---
 
@@ -383,14 +396,15 @@ How to read Figure 3:
 **Alternative flows:**
 
 - **2.a The locked region is larger than 16 bars × 4 tracks.** Co-Hendrix refuses the request, tells the producer the limit, and sends nothing to the LLM (FR25).
-- **4.a The LLM fails** (error or no response), or the request reaches the 60-second time limit (NFR2). Co-Hendrix abstains: nothing is applied, the file is unchanged, and the producer is told the LLM failed.
+- **4.a The LLM fails: 8 calls returned an error, one call passed the 5-minute limit (NFR2), or the provider refused.** Co-Hendrix abstains: nothing is applied, the file is unchanged, and the producer is told the LLM failed.
+- **4.b The producer cancels the request (FR27).** Co-Hendrix makes no further LLM call and applies nothing; the file is unchanged.
 - **5.a The patch changes notes outside the locked region.** Co-Hendrix sends the violation back to the LLM and asks for a corrected patch, up to 3 times. If a corrected patch passes, continue at step 6.
 - **5.b Still failing after 3 repairs.** Co-Hendrix abstains: the patch is not applied, the file is unchanged, and the producer sees the violation.
 - **6.a The producer rejects the valid patch.** The region stays as it was. The producer may send a new request for the same region (back to step 3).
 
 **Postconditions:** Only the locked existing region changed. No rules were enforced other than protecting everything outside the region.
 
-**Covered requirements:** FR1–FR8, FR13, FR17–FR21, FR25.
+**Covered requirements:** FR1–FR8, FR13, FR17–FR21, FR25, FR27.
 
 ---
 
@@ -423,14 +437,15 @@ Confirmed rules in this example: stay in A minor; stay in the bass's note range;
 **Alternative flows:**
 
 - **2.a The locked region is larger than 16 bars × 4 tracks.** Co-Hendrix refuses the request, tells the producer the limit, and sends nothing to the LLM (FR25).
-- **4.a The LLM fails, or the request reaches the 60-second time limit (NFR2).** Co-Hendrix abstains; the file is unchanged and the producer is told the LLM failed.
+- **4.a The LLM fails: 8 calls returned an error, one call passed the 5-minute limit (NFR2), or the provider refused.** Co-Hendrix abstains; the file is unchanged and the producer is told the LLM failed.
+- **4.b The producer cancels the request (FR27).** Co-Hendrix makes no further LLM call and applies nothing; the file is unchanged.
 - **5.a A check fails** (example: the new bass uses a note that is not in A minor). Co-Hendrix sends the exact violation to the LLM ("bar 6: note not in A minor") and asks for a corrected patch, up to 3 times. If a corrected patch passes every check, continue at step 6.
 - **5.b Still failing after 3 repairs.** The patch is not applied, the file is unchanged, and the producer sees which rule failed (for example "failed: key").
 - **6.a The producer rejects the valid patch.** The region stays as it was; they may retry the same region (back to step 3).
 
 **Postconditions:** Only the bass in bars 5–8 changed. Drums and bars 1–4 stayed the same. All confirmed rules hold.
 
-**Covered requirements:** FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25 (FR14–FR16 through UC5, which sets up the rules beforehand).
+**Covered requirements:** FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25, FR27 (FR14–FR16 through UC5, which sets up the rules beforehand).
 
 ---
 
@@ -461,14 +476,15 @@ Confirmed rules in this example: stay in A minor; stay in the bass's note range;
 **Alternative flows:**
 
 - **2.a The locked region is larger than 16 bars × 4 tracks.** Co-Hendrix refuses the request, tells the producer the limit, and sends nothing to the LLM (FR25).
-- **4.a The LLM fails, or the request reaches the 60-second time limit (NFR2).** Co-Hendrix abstains; the section stays empty and the file is unchanged.
+- **4.a The LLM fails: 8 calls returned an error, one call passed the 5-minute limit (NFR2), or the provider refused.** Co-Hendrix abstains; the section stays empty and the file is unchanged.
+- **4.b The producer cancels the request (FR27).** Co-Hendrix makes no further LLM call and applies nothing; the file is unchanged.
 - **5.a The patch writes outside the empty region.** Co-Hendrix sends the violation to the LLM and asks for a corrected patch, up to 3 times. If a corrected patch passes, continue at step 6.
 - **5.b Still failing after 3 repairs.** Co-Hendrix abstains; the section stays empty and the producer sees the violation.
 - **6.a The producer rejects the patch.** The section stays empty. They may retry the same region (back to step 3).
 
 **Postconditions:** New notes exist only in the previously empty region. The rest of the file is unchanged. No rules were enforced other than protecting everything outside the region.
 
-**Covered requirements:** FR1–FR8, FR13, FR17–FR21, FR25.
+**Covered requirements:** FR1–FR8, FR13, FR17–FR21, FR25, FR27.
 
 ---
 
@@ -499,14 +515,15 @@ Confirmed rules in this example: stay in A minor; stay in the bass's note range;
 **Alternative flows:**
 
 - **2.a The locked region is larger than 16 bars × 4 tracks.** Co-Hendrix refuses the request, tells the producer the limit, and sends nothing to the LLM (FR25).
-- **4.a The LLM fails, or the request reaches the 60-second time limit (NFR2).** Co-Hendrix abstains; the section stays empty and the file is unchanged.
+- **4.a The LLM fails: 8 calls returned an error, one call passed the 5-minute limit (NFR2), or the provider refused.** Co-Hendrix abstains; the section stays empty and the file is unchanged.
+- **4.b The producer cancels the request (FR27).** Co-Hendrix makes no further LLM call and applies nothing; the file is unchanged.
 - **5.a A check fails.** Co-Hendrix sends the exact violations to the LLM and asks for a corrected patch, up to 3 times. If a corrected patch passes every check, continue at step 6.
 - **5.b Still failing after 3 repairs.** The patch is not applied, the section stays empty, and the producer sees which rule failed.
 - **6.a The producer rejects the valid patch.** The section stays empty; they may retry the same region (back to step 3).
 
 **Postconditions:** The previously empty region contains a generated part that satisfies every confirmed rule. Everything else is unchanged.
 
-**Covered requirements:** FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25 (FR14–FR16 through UC5, which sets up the rules beforehand).
+**Covered requirements:** FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25, FR27 (FR14–FR16 through UC5, which sets up the rules beforehand).
 
 ---
 
@@ -578,7 +595,7 @@ UC5 is a preparatory stage, not a goal on its own: the producer sets up rules in
 
 **Covered requirements:** FR1, FR22–FR26.
 
-> **Note on requirement numbers.** FR1–FR14 are the requirements agreed at the requirements review. FR15–FR26 are new; all requirements are defined in Chapter 3.
+> **Note on requirement numbers.** FR1–FR14 are the requirements agreed at the requirements review. FR15–FR27 are new; all requirements are defined in Chapter 3.
 
 ### 2.3 Special Usage Considerations
 
@@ -586,14 +603,14 @@ UC5 is a preparatory stage, not a goal on its own: the producer sets up rules in
 - **Reference files go to the LLM.** Reference files may be sent to the external LLM provider as context for the producer's requests. Co-Hendrix stores them only with the chat window they were uploaded to.
 - **One region, one request.** Each request may change exactly one region. Larger changes are made as a series of requests.
 - **Results are not repeatable.** The LLM may return a different patch for the same request. What is guaranteed is that any result shown as valid passes every check, not that it is the same each time. Run records store the LLM's outputs, so a past request can be reviewed later without calling the LLM again.
-- **Waiting for the LLM.** Each request depends on an external service and a network connection, and may take several seconds. Repairs add more LLM calls. A request never takes more than 60 s: if it has not finished by then, Co-Hendrix abstains (NFR2). If the LLM fails, the producer's file is never damaged.
+- **Waiting for the LLM.** Each request depends on an external service and a network connection, and may take several seconds. Some models need minutes. Repairs and failed calls add time. One LLM call never takes more than 5 minutes (NFR2), the producer sees how long the request has taken, and they can cancel it (FR27). If the LLM fails, the producer's file is never damaged.
 - **Guarantees cover rules, not taste.** Co-Hendrix guarantees that confirmed rules hold and protected notes are unchanged. Whether the result sounds good is for the producer to judge.
 
 ---
 
 ## Chapter 3 — Functional Requirements
 
-This chapter lists the capabilities Co-Hendrix must provide, written so that the customer can read them and each one can be tested. Requirements are grouped into seven functional areas (Figure 4). Each requirement has a stable identifier: FR1–FR14 were agreed at the requirements review and keep their numbers and, apart from a shortened FR9, their wording; FR15–FR26 are new in this document. Section 3.8 lists possible upgrades (tagged EXT) that we do not commit to.
+This chapter lists the capabilities Co-Hendrix must provide, written so that the customer can read them and each one can be tested. Requirements are grouped into seven functional areas (Figure 4). Each requirement has a stable identifier: FR1–FR14 were agreed at the requirements review and keep their numbers and, apart from a shortened FR9, their wording; FR15–FR27 are new in this document. Section 3.8 lists possible upgrades (tagged EXT) that we do not commit to.
 
 *Figure 4 — Functional areas*
 
@@ -609,7 +626,7 @@ flowchart TB
     S --> G["3.7 Chat windows and models"]
     A --- A1["FR1, FR7, FR25"]
     B --- B1["FR8–FR11, FR14–FR16"]
-    C --- C1["FR2, FR3"]
+    C --- C1["FR2, FR3, FR27"]
     D --- D1["FR4, FR12, FR13, FR17"]
     E --- E1["FR5, FR6, FR19–FR21"]
     F --- F1["FR18"]
@@ -626,9 +643,11 @@ In the tables below, *Source* says where a requirement comes from: **Review** �
 | FR7 | The system shall not accept raw audio as input. | UC1–UC4 | Review |
 | FR25 | The system shall reject a file that is not a valid standard MIDI file, and a locked region larger than 16 bars × 4 tracks, and shall tell the producer why. | UC1–UC6 | New |
 
-The sketch is a standard multi-track `.mid` file exported from the producer's DAW (see 1.6.2). FR25 applies to sketches and reference files alike. The sketch itself may be any length; the limit of 16 bars × 4 tracks (NFR4) applies to the region one request may change, and larger changes are made as a series of requests (2.3).
+The sketch is a standard multi-track `.mid` file exported from the producer's DAW (see 1.6.2). FR25 applies to sketches and reference files alike. The sketch itself may have any number of bars, in a file of up to 2 MB; the limit of 16 bars × 4 tracks (NFR4) applies to the region one request may change, and larger changes are made as a series of requests (2.3).
 
 Supported files (FR25): MIDI files of type 0 and type 1 are accepted; a type 0 file is split into tracks by MIDI channel. A sketch may use any time signature (for example 4/4, 3/4 or 6/8), but only one: bars are counted in that time signature, and a sketch whose time signature changes is rejected with the reason. Tempo changes are allowed; they do not affect where bars fall, and a patch never changes them (3.4).
+
+Some files contain a note that starts and never ends. The system ends such a note at the next note of the same pitch, or at the end of its track, and tells the producer how many notes it ended.
 
 ### 3.2 Rules
 
@@ -664,8 +683,9 @@ Notes:
 | --- | --- | --- | --- |
 | FR2 | The system shall allow the producer to lock exactly one region (specified tracks and bars) per request. | UC1–UC4 | Review |
 | FR3 | The system shall generate exactly one patch per request, and that patch shall affect only the locked region. | UC1–UC4 | Review |
+| FR27 | The system shall let the producer cancel a running request. Nothing shall be applied, and no further LLM call shall be made. | UC1–UC4 | New |
 
-A request is the producer's instruction in their own words. The region may contain notes (an edit, UC1 and UC2) or be empty (a new part, UC3 and UC4). In FR3, "one patch" is the single patch presented to the producer; corrected versions produced during repair (FR17) replace it and are not shown as separate options.
+A request is the producer's instruction in their own words. The region may contain notes (an edit, UC1 and UC2) or be empty (a new part, UC3 and UC4). In FR3, "one patch" is the single patch presented to the producer; corrected versions produced during repair (FR17) replace it and are not shown as separate options. In FR27, an LLM call that has already started cannot be stopped at the provider; its answer is not used.
 
 ### 3.4 Verification and safety
 
@@ -674,7 +694,7 @@ A request is the producer's instruction in their own words. The region may conta
 | FR4 | The system shall leave all notes outside the locked region unchanged. | UC1–UC4 | Review |
 | FR12 | The system shall verify every constrained patch against the locked region and each confirmed rule (key, range, rhythm grid). | UC2, UC4 | Review |
 | FR13 | The system shall block any patch that fails a verification check, shall not apply it, and shall show the producer which rule failed. | UC1–UC4 | Review |
-| FR17 | When a patch fails a verification check, the system shall send the exact violations back to the LLM and request a corrected patch, up to 3 times per request. If the patch still fails after the third repair, the LLM returns an error, or the request reaches the 60-second time limit (NFR2), the system shall abstain: it shall apply nothing, leave the file unchanged, and report the reason to the producer. FR13 applies to the patch that remains after these repairs; a patch that is repaired successfully is not reported as blocked. | UC1–UC4 | New |
+| FR17 | When a patch fails a verification check, the system shall send the exact violations back to the LLM and request a corrected patch, up to 3 times per request. An LLM call that returns an error shall be tried again and is not a repair. If the patch still fails after the third repair, or the LLM fails (8 calls that returned an error, one call over the time limit of NFR2, or a refusal by the provider), the system shall abstain: it shall apply nothing, leave the file unchanged, and report the reason to the producer. FR13 applies to the patch that remains after these repairs; a patch that is repaired successfully is not reported as blocked. | UC1–UC4 | New |
 
 Notes:
 
@@ -682,6 +702,11 @@ Notes:
 - FR4 holds for every request, with or without rules: the locked-region check runs in UC1–UC4.
 - "In the region" (FR3, FR4, NFR6, NFR7): a note is in the region only if it is on a locked track and both starts and ends within the locked bars. A note that crosses either edge of the region is protected, even if part of it lies inside. Notes the patch adds or changes must fit entirely inside the region. Velocity is part of a note and may change only for notes in the region. A patch never changes any other event — controllers (CC), pitch bend, program changes or tempo.
 - Verification is done in the system's own code, not by the LLM.
+- Besides the region and the confirmed rules, a patch is refused, and repaired in the same way (FR17), when:
+  - it does not follow the patch format;
+  - it changes nothing;
+  - it only changes the length of drum hits, which most drum sounds ignore;
+  - it cannot be written to a MIDI file without changing other notes, for example when two notes of the same pitch overlap on one track.
 
 ### 3.5 Review and export
 
@@ -699,9 +724,9 @@ Note on FR20: rules are checked when a patch is verified (FR12, FR13), so a patc
 
 | ID | Requirement | Use cases | Source |
 | --- | --- | --- | --- |
-| FR18 | The system shall keep a run record for every request: the request, the locked region, the active rules, the LLM model used, each patch returned by the LLM, the result of each check, and the final outcome (accepted, rejected or blocked). | UC1–UC4 | New |
+| FR18 | The system shall keep a run record for every request: the request, the locked region, the active rules, the LLM model used, each patch returned by the LLM, the result of each check, the time, tokens and cost of each LLM call, and the final outcome (accepted, rejected, blocked, failed or cancelled). | UC1–UC4 | New |
 
-Each run record also stores the version of the sketch the request ran on, so that a run can be replayed after the sketch is replaced (FR26, NFR9). The run records of a chat window are its history: the producer sees them in the window as a list of past requests, each with what was asked, the outcome (accepted, rejected or blocked) and which rules failed, if any. Deleting a window deletes its run records (UC6, NFR11). The run record makes every result explainable. Because it stores the LLM's outputs, the system's own processing of a past request can be re-run on them without calling the LLM again (see NFR9).
+Each run record also stores the version of the sketch the request ran on, so that a run can be replayed after the sketch is replaced (FR26, NFR9). The run records of a chat window are its history: the producer sees them in the window as a list of past requests, each with what was asked, the outcome and which rules failed, if any. "Blocked" means that the system refused every patch, and "failed" means that the LLM gave no answer. Deleting a window deletes its run records (UC6, NFR11). The run record makes every result explainable. Because it stores the LLM's outputs, the system's own processing of a past request can be re-run on them without calling the LLM again (see NFR9).
 
 ### 3.7 Chat windows and models
 
@@ -714,7 +739,7 @@ Each run record also stores the version of the sketch the request ran on, so tha
 
 ### 3.8 Possible Upgrades
 
-The requirements FR1–FR26 above define the system we commit to. The course guidelines also ask us to suggest additional or more general functionality. The requirements below, tagged **EXT**, are possible upgrades that may follow once the committed requirements are in place. Which of them, if any, enter version 1.0 or a later version will be decided with the customer after this document is accepted.
+The requirements FR1–FR27 above define the system we commit to. The course guidelines also ask us to suggest additional or more general functionality. The requirements below, tagged **EXT**, are possible upgrades that may follow once the committed requirements are in place. Which of them, if any, enter version 1.0 or a later version will be decided with the customer after this document is accepted.
 
 | ID | Requirement (possible upgrade) | Why it could help |
 | --- | --- | --- |
@@ -725,16 +750,16 @@ The requirements FR1–FR26 above define the system we commit to. The course gui
 
 ### 3.9 Traceability
 
-Table 4 maps each use case to the requirements it covers. Every requirement FR1–FR26 is covered by at least one use case.
+Table 4 maps each use case to the requirements it covers. Every requirement FR1–FR27 is covered by at least one use case.
 
 *Table 4 — Requirements covered by each use case*
 
 | Use case | Requirements |
 | --- | --- |
-| UC1 · Edit, no confirmed rules | FR1–FR8, FR13, FR17–FR21, FR25 |
-| UC2 · Edit, with confirmed rules | FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25 |
-| UC3 · Generate, no confirmed rules | FR1–FR8, FR13, FR17–FR21, FR25 |
-| UC4 · Generate, with confirmed rules | FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25 |
+| UC1 · Edit, no confirmed rules | FR1–FR8, FR13, FR17–FR21, FR25, FR27 |
+| UC2 · Edit, with confirmed rules | FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25, FR27 |
+| UC3 · Generate, no confirmed rules | FR1–FR8, FR13, FR17–FR21, FR25, FR27 |
+| UC4 · Generate, with confirmed rules | FR1–FR7, FR9–FR13, FR15, FR17–FR21, FR25, FR27 |
 | UC5 · Set up and confirm rules | FR9–FR11, FR14–FR16, FR25 |
 | UC6 · Manage chat windows | FR1, FR22–FR26 |
 
@@ -744,7 +769,7 @@ Table 4 maps each use case to the requirements it covers. Every requirement FR1�
 
 This chapter lists the constraints on how Co-Hendrix must behave, not what it does. Each requirement is quantified and has a test, so that it can be measured and demonstrated. The *Source* column says where a requirement comes from: **Review** — agreed at the 10 Nov 2026 requirements review; **Proposal** — from proposal v2 (7 Nov 2026), not restated at the review; **New** — added in this document.
 
-Some targets cannot be set honestly before we have measured a first version. Following the requirements review, the cost and usability targets will be set after the Sprint 5 baseline. They are listed here with what will be measured, and marked *TBD (Sprint 5)*.
+Some targets cannot be set honestly before we have measured a first version. Following the requirements review, the cost and usability targets will be set after the baseline of milestone M3, by 28 February 2027 (Table 7). They are listed here with what will be measured, and marked *TBD (M3 baseline)*.
 
 ### 4.1 Implementation constraints
 
@@ -753,12 +778,14 @@ Some targets cannot be set honestly before we have measured a first version. Fol
 | ID | Requirement | Target | How we test it | Source |
 | --- | --- | --- | --- | --- |
 | NFR1 | Time spent in our own code, from receiving the LLM's output to a verified result, for any request up to 16 bars × 4 tracks | p95 < 2 s | Timings stored in each run record | Review |
-| NFR2 | **Time limit.** Every request ends within 60 s of submission, with a verified result or an abstain. If no patch has passed every check by then, the system stops, applies nothing and tells the producer the time limit was reached (FR17). | 100% of requests ≤ 60 s | Timings stored in each run record; fault-injection mocks with a slow LLM | Review (made a hard limit) |
+| NFR2 | **Time limit.** One LLM call ends within 5 minutes; if it does not, the system stops, applies nothing and tells the producer (FR17). With the default model, half of all requests end within 60 s. | 100% of LLM calls ≤ 5 min; median request ≤ 60 s with the default model | Timings stored in each run record; fault-injection mocks with a slow LLM | Review (changed, see note) |
 | NFR3 | Import of reference MIDI files, and rule suggestion from the sketch | 1–10 reference files imported, and rules suggested, in ≤ 5 min | Import test with a sketch and 10 reference files | Review (rule suggestion from the sketch: New) |
 | NFR4 | Size of one request | Up to 16 bars × 4 tracks | Tests with 8- and 16-bar, 4-track sketches | Proposal |
-| NFR5 | LLM calls per request (1 initial patch + up to 3 repairs) | ≤ 4 | Counted in each run record; fault-injection mocks | Review |
+| NFR5 | LLM calls per request | ≤ 4 patches (1 initial patch + up to 3 repairs), and the request stops after 8 calls that returned an error | Counted in each run record; fault-injection mocks | Review (changed, see note) |
 
 NFR1 separates our own processing time from the LLM's time, because only our own code is under our control.
+
+Note on NFR2 and NFR5: the review agreed on 60 s and 4 LLM calls for a whole request. This document changes that, because the quality of an edit matters more than its speed for now, and some models think for minutes (ADR 0017, ADR 0019). In a first measurement on 29 December 2026 (one 8-bar sketch), the 5 successful edits of the default model took a median of 33 s, and the longest took 69 s. Larger models had medians from 21 s to 401 s. The final limits are set after the M3 baseline.
 
 #### 4.1.2 Reliability and stability
 
@@ -766,7 +793,7 @@ NFR1 separates our own processing time from the LLM's time, because only our own
 | --- | --- | --- | --- | --- |
 | NFR6 | **Integrity.** Every applied patch leaves all notes outside the locked region unchanged and satisfies every confirmed rule; a patch that fails a check is never applied. | 100% | 10,000 random patches + end-to-end runs | Review (reworded, see note) |
 | NFR7 | **Verifier correctness.** Each check (locked region, key, pitch range, rhythm grid) gives the correct verdict. | 100% of mutants and 100% of fixtures | Mutation suite and fixture suite in CI | Review (target raised, see note) |
-| NFR8 | **Fault handling.** An LLM error, timeout or bad patch ends in abstain, never in a crash or a damaged file. | No crash; ≤ 4 LLM calls per request | Fault-injection mocks | Review |
+| NFR8 | **Fault handling.** An LLM error, timeout or bad patch that is not recovered by another try or a repair ends in abstain, never in a crash or a damaged file. | No crash; LLM calls per request within NFR5 | Fault-injection mocks | Review |
 | NFR9 | **Auditability.** Re-running the system's own processing of a past request on the LLM outputs stored in its run record — without calling the LLM again — gives the same verdicts and the same resulting sketch. | Identical result | Replay test in CI | Review |
 | NFR10 | **File validity.** Every exported file is a valid standard MIDI file that opens in a DAW. | 100% of exports | Every export in CI is re-read and compared; manual check in a DAW | Proposal |
 
@@ -787,11 +814,11 @@ NFR9 does not ask the LLM to repeat itself — the LLM may answer the same promp
 
 | ID | Requirement | Target | How we test it | Source |
 | --- | --- | --- | --- | --- |
-| NFR11 | **Privacy.** The producer's sketches and reference files are sent only to the LLM provider selected for the chat window, are stored only with that window on the Co-Hendrix server, and are deleted, together with the window's run records, when the window is deleted. | No other destinations; nothing left after deletion | Test of outgoing requests; deletion test | Review (changed, see note) |
+| NFR11 | **Privacy.** The producer's sketches and reference files are sent only to the LLM provider selected for the chat window (and, for a model reached through OpenRouter, pass through OpenRouter), are stored only with that window on the Co-Hendrix server, and are deleted, together with the window's run records, when the window is deleted. | No other destinations; nothing left after deletion | Test of outgoing requests; deletion test | Review (changed, see note) |
 | NFR12 | **Credentials.** The LLM provider's API key is kept on the server side and is never sent to the producer's browser or written to a run record. | 0 occurrences | Test that inspects responses to the browser and stored run records | New |
 | NFR17 | **Access.** Each producer has their own Co-Hendrix deployment, reached through a private link; a deployment answers only requests that carry its access key. | 100% of requests without the key refused | Test that sends requests without a key, and with another deployment's key | New |
 
-Note on NFR11: the review stated that reference songs are never stored or sent to the LLM as notes. This document changes that: reference songs may be sent to the LLM as context, and are stored with their chat window (see 1.2).
+Note on NFR11: the review stated that reference songs are never stored or sent to the LLM as notes. This document changes that: reference songs may be sent to the LLM as context, and are stored with their chat window (see 1.2). OpenRouter is a service that forwards requests to several LLM providers. The default model does not use it.
 
 There are no user accounts, roles or multi-user features in this version (see 1.4), so there are no access levels to enforce. Instead, the team hosts a separate deployment for each producer — in this version, the customer — so everyone who can open a deployment is the same producer, working with their own saved chat windows (NFR17). NFR17 is numbered after NFR16 because it was added later; it belongs with the other safety and security requirements.
 
@@ -808,7 +835,7 @@ There are no user accounts, roles or multi-user features in this version (see 1.
 
 Producers are expected to be fluent in music and in their own DAW. They are not expected to know programming, MIDI internals or how LLMs work, and should need no training beyond a short introduction.
 
-Usability targets are *TBD (Sprint 5)*. The customer will judge usability by the measures below, and the targets will be set with the customer after the Sprint 5 baseline:
+Usability targets are *TBD (M3 baseline)*. The customer will judge usability by the measures below, and the targets will be set with the customer after the M3 baseline:
 
 - time from the first request to an accepted edit;
 - number of manual fixes the producer still makes in the DAW after accepting;
@@ -824,11 +851,11 @@ Co-Hendrix depends on an external LLM provider and on a network connection, and 
 
 #### 4.1.7 Cost
 
-The cost of each request is mostly the LLM provider's charge. The cost target per request is *TBD (Sprint 5)*. To keep cost bounded, each request makes at most 4 LLM calls (NFR5), and the prompt includes only the context the request needs. The cost also depends on the model the producer chooses (FR24). The Sprint 1 LLM provider, and who pays for it, are still open.
+The cost of each request is mostly the LLM provider's charge. The cost target per request is *TBD (M3 baseline)*. To keep cost bounded, the number of LLM calls per request is limited (NFR5), and the prompt includes only the context the request needs. The cost also depends on the model the producer chooses (FR24). During development the LLM is Gemini, reached through LiteLLM, with a total budget of $100 for the year (ADR 0015). Models of other companies are reached through OpenRouter (ADR 0018). Who holds the Gemini key, and who pays for OpenRouter, are still open.
 
 #### 4.1.8 Measured quality (not guaranteed)
 
-Musical quality, originality and fit to the producer's taste are measured, never promised. Proposal v2 planned the following measures. Their targets are provisional and will be confirmed after the Sprint 5 baseline.
+Musical quality, originality and fit to the producer's taste are measured, never promised. Proposal v2 planned the following measures. Their targets are provisional and will be confirmed after the M3 baseline.
 
 | Measure | How computed | Provisional target |
 | --- | --- | --- |
@@ -844,22 +871,22 @@ The customer has not imposed a platform. The constraints below come from the req
 - Verification and rule suggestion from the sketch must not use the LLM or any other AI: they are deterministic code, so that their results can be tested exactly (FR10, FR12, NFR7, NFR9). The one use of the LLM outside generating patches is translating constraints stated in words into proposed rules (FR15); such a rule is checked in code to be well-formed and is active only after the producer confirms it (FR11).
 - Co-Hendrix must not be a DAW plugin and must not depend on any DAW's API (1.6.2).
 
-Proposal v2 planned the following technologies. They are planning choices, not customer constraints; the final choice belongs in the design document (ADD):
+The team confirmed the following technologies for development (ADR 0013). They are our choices, not customer constraints; the design document (ADD) explains them:
 
 - web client in React and TypeScript, with Tone.js for playback;
 - server in Python with FastAPI and Pydantic;
-- MIDI reading and writing with mido and pretty_midi, and key analysis with music21;
+- MIDI reading and writing with mido, and key estimation in our own code;
 - PostgreSQL for chat windows, rules, patches and run records;
 - LiteLLM as the interface to swappable LLM providers;
 - Docker and GitHub Actions for deployment and CI.
 
 #### 4.2.1 SE project constraints
 
-- **Team and schedule.** Four students, in two-week sprints, with final delivery in June 2027. A first thin slice through every module (the Alpha) is due in week 7; it is described in Chapter 5.
+- **Team and schedule.** Four students, in two-week sprints, with final delivery in June 2027. A first thin slice through every module (the Alpha) was planned for week 7 and worked at the hackathon on 29 December 2026; it is described in Chapter 5.
 - **Interactive system.** Co-Hendrix is interactive: inputs come from a real producer through the browser. No device needs to be simulated.
 - **Test data.** We will use real MIDI sketches and reference files, provided by the customer and by the team, plus generated fixtures for automated tests (for example random patches and one-note mutants).
 - **The LLM in testing.** Automated tests and CI use a mock LLM that returns recorded or injected outputs, so that tests are repeatable and free. Real-LLM runs are done on demand and reported, not used as a CI gate. Every merge must pass linting, type checks, unit and mutation tests, integration tests and a mock end-to-end run.
-- **LLM cost.** Real-LLM runs cost money. The provider and who pays are still open (see 4.1.7).
+- **LLM cost.** Real-LLM runs cost money. The provider and the budget are in 4.1.7.
 - **Final demonstration.** The demo will run live on a real LLM with real files:
   1. Import a 4-track sketch exported from a DAW.
   2. Confirm the rules suggested from the sketch, attach reference files as style context, and add one stated constraint in words. Open a second chat window with another sketch to show that windows are independent.
@@ -897,25 +924,27 @@ This chapter lists the main risks to the project, says when each one will be che
 
 ### 5.1 Risk register
 
-Each risk has a probability (P) and an impact (I) — H high, M medium, L low — a date by which we check it, a mitigation that lowers it, and a fallback if it happens anyway. The *Source* column says where the risk comes from: **Review** — on the requirements-review deck; **Proposal** — from proposal v2; **New** — added in this document, mostly because of the scope changes made while writing it. The owner is the team member responsible for watching the risk and starting the fallback.
+Each risk has a probability (P) and an impact (I) — H high, M medium, L low — a date by which we check it, a mitigation that lowers it, and a fallback if it happens anyway. The *Source* column says where the risk comes from: **Review** — on the requirements-review deck; **Proposal** — from proposal v2; **New** — added in this document, mostly because of the scope changes made while writing it. The whole team owns every risk, because all four members take part in all of the development.
 
 *Table 5 — Risk register*
 
 | ID | Risk | P / I | We check | Mitigation | Fallback | Owner | Source |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| R1 | LLM patches fail the constraints too often to be useful | H / H | Sprint 5 baseline (raw LLM, no repairs) | Up to 3 structured repairs with the exact violations (FR17); context in the prompt | Template composer (bass roots, arpeggios, drum patterns) behind the same patch format, still verified | TBD | Review |
-| R2 | Competing AI MIDI tools (for example Suno Studio) add rule checking or protected regions, narrowing what sets Co-Hendrix apart | M / H | Hands-on tests, Sprints 1–2; their releases, every milestone | Build our edge where they are weakest today: verification in code, protected bars, run records | Re-focus with the customer on the features that still set Co-Hendrix apart | TBD | Review (reworded) |
-| R3 | Verbal constraints are translated into the wrong rule | L / H | Early check in Sprint 5: the raw LLM translates a set of test phrases, scored against the expected rules, as part of the Sprint 5 baseline; full check when the feature is built (M4) | Every rule is shown back in plain terms and is active only after confirmation (FR11, FR15) | The producer picks the rule type and value from a short form instead of words | TBD | New |
-| R4 | Key suggestion is wrong on short or sparse MIDI | M / M | Sprint 5, labelled fixtures | When the tracks share no common key, show the top 3 key guesses; the producer picks one or enters the key | Manual entry only | TBD | Proposal |
-| R5 | Latency or LLM cost per request is too high | M / M | Sprint 5 baseline | At most 4 LLM calls per request (NFR5); only the context the request needs; budget caps | Default to a faster or cheaper supported model (FR24) | TBD | Proposal |
-| R6 | Modules fail to integrate | M / H | Thin slice, Sprint 4 (the Alpha, week 7) | Frozen Score and Patch schemas; contract tests in CI | An integration-only sprint | TBD | Review |
-| R7 | The rule types we can check are too narrow to matter to producers | M / M | Customer review, Sprints 1–2 | Start with the rules the customer ranks highest; rule types designed to be added (EXT1) | Add the customer's top missing rule type before other features | TBD | Proposal |
+| R1 | LLM patches fail the constraints too often to be useful | H / H | M3 baseline (raw LLM, no repairs) | Up to 3 structured repairs with the exact violations (FR17); context in the prompt | Template composer (bass roots, arpeggios, drum patterns) behind the same patch format, still verified | Whole team | Review |
+| R2 | Competing AI MIDI tools (for example Suno Studio) add rule checking or protected regions, narrowing what sets Co-Hendrix apart | M / H | Hands-on tests, Sprints 1–2; their releases, every milestone | Build our edge where they are weakest today: verification in code, protected bars, run records | Re-focus with the customer on the features that still set Co-Hendrix apart | Whole team | Review (reworded) |
+| R3 | Verbal constraints are translated into the wrong rule | L / H | Early check in M3: the raw LLM translates a set of test phrases, scored against the expected rules, as part of the M3 baseline; full check when the feature is built (M4) | Every rule is shown back in plain terms and is active only after confirmation (FR11, FR15) | The producer picks the rule type and value from a short form instead of words | Whole team | New |
+| R4 | Key suggestion is wrong on short or sparse MIDI | M / M | M3, labelled fixtures | When the tracks share no common key, show the top 3 key guesses; the producer picks one or enters the key | Manual entry only | Whole team | Proposal |
+| R5 | Latency or LLM cost per request is too high | M / M | M3 baseline | A limit on LLM calls (NFR5) and on the time of each call (NFR2); the producer can cancel (FR27); only the context the request needs; budget caps | Default to a faster or cheaper supported model (FR24) | Whole team | Proposal |
+| R6 | Modules fail to integrate | M / H | Thin slice: the Alpha, 29 Dec 2026 | Frozen Score and Patch schemas; contract tests in CI | An integration-only sprint | Whole team | Review |
+| R7 | The rule types we can check are too narrow to matter to producers | M / M | Customer review, Sprints 1–2 | Start with the rules the customer ranks highest; rule types designed to be added (EXT1) | Add the customer's top missing rule type before other features | Whole team | Proposal |
 
-R1, R2 and R6 are the three risks on the requirements-review deck; R2 is reworded. For R6 the deck printed "Sprint 3"; with two-week sprints, the week-7 Alpha falls at the end of Sprint 4, so this document uses Sprint 4. The Alpha is built over Sprints 3–4 (Table 7). The other four are added here.
+R1, R2 and R6 are the three risks on the requirements-review deck; R2 is reworded. R6 is checked by the Alpha, which worked at the hackathon on 29 December 2026 (Table 7). The other four are added here.
 
 The most serious risks are R1 (technical: whether the LLM can produce valid patches at all) and R6 (integration: whether the modules work together). The proof of concept below is aimed at R6 directly and at R1 in part.
 
-### 5.2 The proof of concept — Alpha, week 7
+### 5.2 The proof of concept — Alpha
+
+The Alpha was planned for week 7 and worked at the hackathon on 29 December 2026. The project started on 23 November, three weeks later than first planned.
 
 **Goal.** One real file, one constraint, one real LLM, through every module. The Alpha is a single thin slice through the whole system, not many half-finished features.
 
@@ -930,25 +959,28 @@ The most serious risks are R1 (technical: whether the LLM can produce valid patc
 
 The Alpha verifies only C1. Other rules, such as the key found in step 2, may be sent to the LLM in the prompt to guide the edit, but they are not checked: the key, range and grid checks (C2–C4) come in M3. The deck's Alpha slide also listed tempo in step 2; the team dropped it from the Alpha.
 
-If C1 fails, the system abstains and shows the violation. There is no repair loop yet: a patch that touches a protected bar is blocked, and showing that is part of the demo.
+If C1 fails, the exact violation goes back to the LLM, up to 3 times (FR17). If the patch still fails, the system abstains and shows the violation. The first plan had no repair loop in the Alpha; it was built early, like the choice of model and playback.
 
 **Also built.**
 
-- Score and Patch schemas, frozen.
+- Score, Patch and Rule schemas, frozen.
 - A run record for every request.
 - CI with a mock LLM, end to end.
+- The repair loop, the choice of an LLM model for each request, and playback before and after an edit.
 
 **Not yet in the Alpha.**
 
-- The repair loop, and constraints C2–C4 (key, range, grid).
+- Constraints C2–C4 (key, range, grid) and confirmed rules.
 - The template-composer fallback.
-- Verbal constraints, chat windows and model choice.
+- Verbal constraints, reference files and chat windows.
 
 **Done when.**
 
-- Protected bars are identical in 100% of mock runs.
-- The exported file opens in a DAW.
-- One live run on a real LLM succeeds.
+| Condition | State on 1 January 2027 |
+| --- | --- |
+| Protected bars are identical in 100% of mock runs | Met: CI sends 150 random patches through the server and compares every exported file |
+| The exported file opens in a DAW | Open: CI reads every exported file again, but nobody has opened one in a DAW yet |
+| One live run on a real LLM succeeds | Met on 29 December 2026, with several models |
 
 We chose C1 for the Alpha because protected bars are our central promise and the simplest to check exactly.
 
@@ -964,22 +996,22 @@ The course guidelines ask what the proof of concept will give us. Table 6 answer
 | Understanding of new technologies | One live run on a real LLM shows whether it can return a patch in our format at all, and how long it takes (R1, R5). |
 | Early assessment of design decisions | Freezing the Score and Patch schemas, and running every module end to end, tests the module boundaries before the modules grow (R6). |
 | The customer can visualise the final solution | The demo shows the full cycle the producer will use: import, protect, ask, check, see the change, export to the DAW. |
-| Reduced risk of project failure | The highest integration risk (R6) is retired in week 7, and the LLM risk (R1) gets its first real data point before the Sprint 5 baseline. |
+| Reduced risk of project failure | The highest integration risk (R6) is retired: every module works together, and CI checks it. The LLM risk (R1) has its first real data, before the M3 baseline. |
 
 ### 5.4 After the proof of concept
 
-Proposal v2 planned the rest of the year in two-week sprints. The milestones below show when the remaining risks are checked.
+The team works in two-week sprints. The project started on 23 November 2026, and the exam period (18 January to 28 February) is planned at low capacity. The milestones below show when the remaining risks are checked.
 
 *Table 7 — Milestones*
 
 | Milestone | When | Content | Risks checked |
 | --- | --- | --- | --- |
-| M1 — Contracts and validation | Nov · Sprints 1–2 | Customer interviews; hands-on competitor tests; Score, Patch and Rule schemas frozen | R2, R7 |
-| M2 — Thin slice (the Alpha) | Dec · Sprints 3–4 | One constraint (protected bars, C1), one region edit, change view, end to end; CI and mocks | R6 |
-| M3 — Verifier and rule suggestion | Jan · Sprints 5–6 | Key, range and grid checks; rule suggestion from the sketch; raw-LLM baseline, after which the TBD targets are set; early check of translating test phrases into rules | R1, R3 (early check), R4, R5 |
-| M4 — Repair loop and fallback | Feb · Sprints 7–8 | Repair loop; template composer; verbal constraints | R1, R3 |
-| M5 — Version 1.0 gate | Mar · Sprints 9–10 | Full interface, chat windows, model choice, run records; acceptance demo with the customer | — |
-| M6 — Evaluation and hardening | Apr–May · Sprints 11–14 | Measured-quality suite, blind comparison with the customer, possible upgrades if time allows | — |
+| M1 — Contracts and validation | 23 Nov – 6 Dec 2026 | Customer interviews; hands-on competitor tests; first Score, Patch and Rule schemas; CI with a mock LLM | R2, R7 |
+| M2 — Thin slice (the Alpha) | 7 Dec 2026 – 3 Jan 2027 | One constraint (protected bars, C1), one region edit, repair loop, change view, playback, choice of model, run records, end to end; working Alpha at the hackathon on 29 Dec; schemas frozen | R6 |
+| M3 — Verifier and rule suggestion | 4 Jan – 28 Feb 2027 | Key, range and grid checks; rule suggestion from the sketch; raw-LLM baseline, after which the TBD targets are set; early check of translating test phrases into rules | R1, R3 (early check), R4, R5 |
+| M4 — Fallback and verbal constraints | Mar 2027 | Template composer; verbal constraints | R1, R3 |
+| M5 — Version 1.0 gate | Apr 2027 | Full interface, chat windows with their model and history; acceptance demo with the customer | — |
+| M6 — Evaluation and hardening | May 2027 | Measured-quality suite, blind comparison with the customer, possible upgrades if time allows | — |
 
 Final delivery is in June 2027.
 
@@ -989,13 +1021,13 @@ Final delivery is in June 2027.
 
 ### Appendix A — Input and output formats
 
-This appendix collects the formats Co-Hendrix reads and writes, as defined in Chapters 1–4. It describes them from the producer's point of view; the exact data schemas (Score, Patch, Rule) are frozen in M1 and belong in the design document (ADD).
+This appendix collects the formats Co-Hendrix reads and writes, as defined in Chapters 1–4. It describes them from the producer's point of view; the exact data schemas (Score, Patch, Rule) are frozen since 1 January 2027 and belong in the design document (ADD).
 
 *Table 8 — Inputs*
 
 | Input | Format | Limits and rules | Where defined |
 | --- | --- | --- | --- |
-| MIDI sketch | Standard MIDI File (`.mid`), type 0 or type 1; a type 0 file is split into tracks by MIDI channel | Any length; one time signature for the whole sketch (a change is rejected); tempo changes allowed; tracks on channel 10 are marked as drum tracks | FR1, FR25, 3.1 |
+| MIDI sketch | Standard MIDI File (`.mid`), type 0 or type 1; a type 0 file is split into tracks by MIDI channel | Any number of bars, up to 2 MB; one time signature for the whole sketch (a change is rejected); tempo changes allowed; tracks on channel 10 are marked as drum tracks | FR1, FR25, 3.1 |
 | New version of the sketch | Same as the sketch | Replaces the sketch in its chat window | FR26 |
 | Reference files (optional) | Standard MIDI Files (`.mid`) | 1–10 per chat window; style context for the LLM only, never a source of rules | FR9, FR25 |
 | Locked region | Tracks and bars of the sketch | One region per request; at most 16 bars × 4 tracks | FR2, FR25, NFR4 |
@@ -1019,9 +1051,9 @@ This appendix collects the formats Co-Hendrix reads and writes, as defined in Ch
 | --- | --- | --- |
 | Suggested rules | Shown in the chat window, in plain terms, for confirmation | FR10, FR15 |
 | Result view | The notes the patch adds, removes and changes in the region, the result of every check, and playback in the context of the sketch | FR19, FR21 |
-| Failure report | Which rule failed, or that the LLM failed or the time limit was reached; the file is unchanged | FR13, FR17, NFR2 |
+| Failure report | Which rule failed, or that the LLM failed; the file is unchanged | FR13, FR17, NFR2 |
 | Exported sketch | Standard MIDI File (`.mid`) that opens in a DAW | FR20, NFR10, NFR15 |
-| Run record | Per request: the request, locked region, active rules, LLM model, sketch version, each patch the LLM returned, the result of each check, timings and the final outcome; shown to the producer as the window's history | FR18, 3.6 |
+| Run record | Per request: the request, locked region, active rules, LLM model, sketch version, each patch the LLM returned, the result of each check, the time, tokens and cost of each LLM call, and the final outcome; shown to the producer as the window's history | FR18, 3.6 |
 
 ### Appendix B — Similar products
 
@@ -1048,7 +1080,7 @@ Table 1 (1.1) lists the AI MIDI tools closest to Co-Hendrix. This appendix compa
 
 **Verification in code.** Co-Hendrix separates generation from verification. Each rule it can check has an exact definition (Table 9), so whether a patch satisfies it is a deterministic computation, not a judgement. This is what makes the guarantees possible — confirmed rules hold and protected bars stay untouched — and what lets the checks be tested to 100% (NFR6, NFR7) and replayed from run records (NFR9).
 
-**Repair and abstain.** When a patch fails a check, the exact violations are sent back to the LLM, which is asked for a corrected patch. This is repeated up to 3 times within the 60-second limit. If no patch passes, the system abstains: it applies nothing and reports why (FR17, NFR2).
+**Repair and abstain.** When a patch fails a check, the exact violations are sent back to the LLM, which is asked for a corrected patch. This is repeated up to 3 times. If no patch passes, the system abstains: it applies nothing and reports why (FR17, NFR2).
 
 ### Appendix D — Glossary
 
@@ -1057,7 +1089,7 @@ Table 1 (1.1) lists the AI MIDI tools closest to Co-Hendrix. This appendix compa
 | Term | Meaning |
 | --- | --- |
 | Abstain | End a request without applying anything, leaving the file unchanged, and tell the producer why (FR17). |
-| Alpha | The proof of concept due in week 7: one constraint (C1) through every module (5.2). |
+| Alpha | The proof of concept, working since 29 December 2026: one constraint (C1) through every module (5.2). |
 | C1–C4 | The Alpha's constraint numbers: C1 protected bars, C2 key, C3 range, C4 grid. |
 | Chat window | One sketch with its reference files, rules, chord progression, model and history; saved until deleted (FR22, FR23). |
 | Chord progression | Chords entered by hand; guidance for the LLM, not checked (FR14). |
@@ -1079,5 +1111,5 @@ Table 1 (1.1) lists the AI MIDI tools closest to Co-Hendrix. This appendix compa
 | Sketch | The producer's multi-track MIDI file that Co-Hendrix edits. |
 | Stated constraint | A constraint the producer writes in their own words, translated into a proposed rule (FR15). |
 | Suggested rule | A rule Co-Hendrix extracts from the sketch for the producer to confirm (FR10). |
-| Time limit | The 60 seconds within which every request ends (NFR2). |
+| Time limit | The 5 minutes within which every LLM call ends (NFR2). |
 | Verified | Passed every check in the system's own code. |

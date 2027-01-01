@@ -23,6 +23,8 @@ Option 1, decided by the team on 22 Nov 2026:
 
 Smaller tooling (linters, test runners, build tool, migrations) is chosen in the Sprint 1 repository-skeleton task. The ADD records this stack as the design choice.
 
+**Update, 1 Jan 2027:** `pretty_midi` and `music21` are not used. `mido` reads and writes every MIDI event we need, and the key estimate is our own code (`cohendrix/keys.py`). ARD 4.2 no longer lists them. If rule suggestion (M3) needs `music21`, it can come back.
+
 ## Why
 
 The stack already fits the requirements: Pydantic gives typed Score, Patch and Rule schemas with a JSON Schema export for contract tests and LLM structured output; LiteLLM keeps the provider a configuration change (NFR14); the MIDI libraries cover import, export and key analysis. Leaving it open would block every code task in Sprint 1.
