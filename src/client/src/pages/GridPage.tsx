@@ -39,6 +39,8 @@ interface GridPageProps {
     | 'recordDecision'
     | 'exportMidi'
   >
+  /** False while another page is shown. Requests go on, playback stops. */
+  visible?: boolean
 }
 
 type Status =
@@ -48,7 +50,12 @@ type Status =
   | { kind: 'error'; message: string }
   | { kind: 'decided'; message: string }
 
-export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
+export default function GridPage({
+  score,
+  onScoreChange,
+  api,
+  visible = true,
+}: GridPageProps) {
   const [region, setRegion] = useState(emptyRegion)
   // Shown from the answer until the next request, unless the edit is rejected.
   const [changed, setChanged] = useState<BarsByTrack | null>(null)
@@ -63,7 +70,27 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   } | null>(null)
 
   const playback = usePlayback()
+  const { stop: stopPlayback } = playback
   const running = useRef<AbortController | null>(null)
+  /** The run of an edit that waits for a decision. */
+  const waitingRun = useRef<string | null>(null)
+
+  useEffect(() => {
+    if (!visible) stopPlayback()
+  }, [visible, stopPlayback])
+
+  // A new sketch replaces this page. An edit of the old one can no longer be
+  // accepted, so its request is cancelled, or its run is recorded as rejected.
+  useEffect(
+    () => () => {
+      running.current?.abort()
+      if (waitingRun.current) {
+        api.recordDecision(waitingRun.current, 'rejected').catch(() => {})
+        waitingRun.current = null
+      }
+    },
+    [api],
+  )
 
   useEffect(() => {
     let current = true
@@ -93,6 +120,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   async function handleRequest(request: EditRequest) {
     if (!score) return
     playback.stop()
+    waitingRun.current = null
     setStatus({ kind: 'asking' })
     setChanged(null)
     const controller = new AbortController()
@@ -101,6 +129,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
       const result = await api.requestEdit(score, request, controller.signal)
       if (controller.signal.aborted) return
       setStatus({ kind: 'done', result })
+      if (result.outcome === 'verified') waitingRun.current = result.run_id
       if (result.patch) setChanged(changedBars(score, result.patch))
     } catch (error) {
       if (controller.signal.aborted) return
@@ -119,6 +148,7 @@ export default function GridPage({ score, onScoreChange, api }: GridPageProps) {
   /** The decision holds even if the record of it fails; the producer is told. */
   function decide(decision: Decision, message: string) {
     const runId = status.kind === 'done' ? status.result.run_id : null
+    waitingRun.current = null
     setStatus({ kind: 'decided', message })
     if (!runId) return
     api.recordDecision(runId, decision).catch(() =>

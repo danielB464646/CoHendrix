@@ -25,10 +25,12 @@ export default function App({ api = defaultApi }: AppProps) {
   const [page, setPage] = useState<Page>('upload')
   const [score, setScore] = useState<Score | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  const [uploads, setUploads] = useState(0)
 
   function handleSketchLoaded(sketch: UploadedSketch) {
     setScore(sketch.score)
     setNotice(sketch.notice)
+    setUploads((count) => count + 1)
     setPage('grid')
   }
 
@@ -50,14 +52,22 @@ export default function App({ api = defaultApi }: AppProps) {
         </nav>
       </header>
       <main>
-        {page === 'upload' ? (
+        {page === 'upload' && (
           <UploadPage api={api} onSketchLoaded={handleSketchLoaded} />
-        ) : (
-          <>
-            {notice && <p role="status">{notice}</p>}
-            <GridPage score={score} onScoreChange={setScore} api={api} />
-          </>
         )}
+        {/* Hidden, not removed: a running request and an edit that waits for a
+            decision must still be there when the producer comes back. Each
+            upload starts a new page. */}
+        <div hidden={page !== 'grid'}>
+          {notice && <p role="status">{notice}</p>}
+          <GridPage
+            key={uploads}
+            score={score}
+            onScoreChange={setScore}
+            api={api}
+            visible={page === 'grid'}
+          />
+        </div>
       </main>
     </>
   )

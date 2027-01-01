@@ -175,7 +175,7 @@ After the tasks, we open each screen again. On every screen we ask the same thre
 **Places we already suspect.** We look at these closely, and do not warn the participant:
 
 - Marking means two things: what may change, and what is played.
-- Upload and Grid look like two pages with equal weight. Going to Upload in the middle of an edit, and back, clears the marking and the result.
+- Upload and Grid look like two pages with equal weight. Uploading a new sketch replaces the current one without asking, together with an edit that waits for a decision.
 - "Protected" appears as text and as dimmed cells, with no sign on the track itself.
 - After "Nothing was changed" there is no button that says what to do next.
 
