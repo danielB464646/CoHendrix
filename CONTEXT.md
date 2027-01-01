@@ -12,7 +12,7 @@ Team on the requirements review: Oren Kashani · Stav Ronen · Daniel Blanga · 
 
 ## Status
 
-Requirements review is done (10 Nov 2026). The ARD is being written in [`docs/requirements/ard.md`](docs/requirements/ard.md): the Abstract and Chapters 1–5 are approved by the team and were revised in a review pass on 15 Nov 2026 (contradictions and missing details fixed; decisions in ADRs 0002–0012); Appendices A–D are drafted and await team review; a final pass is not done yet.
+Requirements review is done (10 Nov 2026). The ARD is in [`docs/requirements/ard.md`](docs/requirements/ard.md), brought up to date after the Alpha on 1 Jan 2027 (a list of the changes is on its first page): the Abstract and Chapters 1–5 are approved by the team and were revised in a review pass on 15 Nov 2026 (contradictions and missing details fixed; decisions in ADRs 0002–0012); Appendices A–D are drafted and await team review; a final pass is not done yet.
 
 Development is planned in [`docs/planning/development-plan.md`](docs/planning/development-plan.md) (22 Nov 2026): method C, a shared walking skeleton until the hackathon on 29 Dec 2026, then feature ownership. Sprint 1 (23 Nov – 6 Dec) has 24 issues (#5–#25 and #27–#29) on the [Main project Kanban](https://github.com/users/danielB464646/projects/2) board, assigned by layer: Oren platform, Stav MIDI, Daniel verifier, Eden web client (ADR 0016). The Alpha deck for the 1 Dec seminar is drafted: [`deliverables/2026-12-01-alpha-plan/`](deliverables/2026-12-01-alpha-plan/); slide 9 ("where we are") is filled in on 30 Nov. Context from the planning chat: [`docs/planning/2026-11-22-handoff.md`](docs/planning/2026-11-22-handoff.md).
 
@@ -48,13 +48,13 @@ University software-engineering project: a constraint-verified MIDI agent. The c
 - Phone numbers are blank (proposal v2 slide 2). Student IDs are in the ARD title block (15 Nov 2026).
 - Development LLM is Gemini with a $100 total budget. The key exists (29 Dec 2026); who holds it and the billing is still to be recorded.
 - Who pays for the OpenRouter key, and whether it counts toward the $100 budget (ADR 0018).
-- New limits for response time and LLM calls (NFR2, NFR5), then the ARD update (ADR 0017).
+- Final limits for response time and LLM calls (NFR2, NFR5), after the M3 baseline (ADR 0019).
+- The Alpha has one open condition: nobody has opened an exported file in a DAW yet (#61).
+- The demo with DJ LIRANO did not take place on 21 Dec 2026 and needs a new date (#21). The hands-on competitor tests are still open (#22).
 - The Gemini key is on the free tier: no quota for `gemini-3.1-pro`, and too little for `gemini-3.8-flash` and `gemini-3.5-flash` in the 29 Dec comparison. Whether to turn on billing within the $100 budget is open.
 - Owners of the four feature areas (needed before 4 Jan 2027).
 - The advisor's requested changes from the previous meeting (slide 13 of the 1 Dec deck).
 - Semester B start date (the plan assumes 1 Mar 2027).
-- ARD Table 7 is out of date; the real calendar is in the development plan.
-- Owners of risks R1–R7 in the ARD risk register are TBD.
 - Branch protection on `main` (PRs only, CI green, one non-author approval) and "Automatically delete head branches" need a repository admin (Daniel); until then #7 stays open.
 - PRs #31–#33 (S1-03 to S1-05) were merged on 24 Nov without a non-author review; a review after the fact is pending.
 - How each deployment gets its own client URL and access key (the client bakes them in at build time; `compose.yaml` covers the local Docker setup only). Listed per owner in [`docs/architecture/web-client-integration.md`](docs/architecture/web-client-integration.md).
@@ -66,4 +66,4 @@ The ARD and specifications belong in [`docs/requirements/`](docs/requirements/) 
 
 The customer is DJ LIRANO (Liron Goldvaser), producer and DJ (confirmed by the team, 15 Nov 2026; the review deck filed in the repo still prints "[name, organization]"; see ADR 0003).
 
-The ARD changes some review decisions, each noted in the ARD where it applies and recorded as an ADR: verifier fixtures target 100% (0002); the customer is named (0003); no reference to song licensing (0004); constraints stated in words are translated into rules by the LLM (0005); rules are suggested from the sketch, and reference songs are style context sent to the LLM and stored per chat window (0006); several saved chat windows (0007); the producer chooses the LLM model (0008); export is never blocked (0009); "does not learn taste" is stated once, not in the use cases (0010); the risk register has 7 risks, not 10 (0011); the Alpha verifies only protected bars and drops tempo (0012). The tech stack listed in ARD 4.2 is confirmed for development (0013); the ARD text still calls it a planning choice. Development follows method C, a walking skeleton then feature ownership (0014); the development LLM is Gemini with a $100 budget (0015); phase 1 layers are assigned (0016).
+The ARD changes some review decisions, each noted in the ARD where it applies and recorded as an ADR: verifier fixtures target 100% (0002); the customer is named (0003); no reference to song licensing (0004); constraints stated in words are translated into rules by the LLM (0005); rules are suggested from the sketch, and reference songs are style context sent to the LLM and stored per chat window (0006); several saved chat windows (0007); the producer chooses the LLM model (0008); export is never blocked (0009); "does not learn taste" is stated once, not in the use cases (0010); the risk register has 7 risks, not 10 (0011); the Alpha verifies only protected bars and drops tempo (0012). The tech stack listed in ARD 4.2 is confirmed for development (0013). The time limit is per LLM call, and the producer can cancel (0019). Development follows method C, a walking skeleton then feature ownership (0014); the development LLM is Gemini with a $100 budget (0015); phase 1 layers are assigned (0016).

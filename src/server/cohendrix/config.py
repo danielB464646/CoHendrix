@@ -39,8 +39,7 @@ class Settings(BaseSettings):
     # LLM gateway (S1-05). The mock is the default so nothing spends the budget by accident.
     llm_provider: Literal["mock", "litellm"] = "mock"
     llm_model: str = "gemini/gemini-3.5-flash-lite"
-    # The longest one LLM call may take in total, only as a guard. Quality comes before speed
-    # for now, so this is far above the 60 s of NFR2 (ADR 0017).
+    # The longest one LLM call may take in total (NFR2, ADR 0019).
     llm_timeout_s: float = 300.0
     # How long the model thinks before it answers. "high" gave the best edits (ADR 0017); at
     # "low" the small Gemini models get note times wrong.

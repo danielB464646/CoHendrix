@@ -21,6 +21,8 @@ The first choice under this rule is `gemini-3.5-flash-lite` with high reasoning,
 
 NFR2 and NFR5 are not met on purpose while this decision holds. The ARD text is not changed yet: once we know how long good edits take, the team sets new limits and updates the ARD. What does not change: protected bars (C1), every check in code, the $100 budget (ADR 0015), and the log of tokens, latency and cost of each call.
 
+**Update, 1 Jan 2027:** the ARD now has new limits, in [ADR 0019](0019-time-limit-per-call-and-cancel.md). Quality still comes before speed.
+
 ## Why
 
 A fast edit the producer rejects is worth nothing. Measuring good edits first tells us which time limit is realistic.
