@@ -14,7 +14,7 @@ Team on the requirements review: Oren Kashani · Stav Ronen · Daniel Blanga · 
 
 Requirements review is done (10 Nov 2026). The ARD is in [`docs/requirements/ard.md`](docs/requirements/ard.md), brought up to date after the Alpha on 1 Jan 2027 (a list of the changes is on its first page): the Abstract and Chapters 1–5 are approved by the team and were revised in a review pass on 15 Nov 2026 (contradictions and missing details fixed; decisions in ADRs 0002–0012); Appendices A–D are drafted and await team review; a final pass is not done yet.
 
-The design of version 1.0 is in the ADD, [`docs/architecture/add.md`](docs/architecture/add.md) (draft, 1 Jan 2027). Iteration 1 (the ADD and the user-survey plan) is submitted on Teams by 5 Jan 2027 and presented on 12 Jan.
+The design of version 1.0 is in the ADD, [`docs/architecture/add.md`](docs/architecture/add.md) (approved 1 Jan 2027). The user survey is planned in [`docs/planning/user-survey-plan.md`](docs/planning/user-survey-plan.md): DJ LIRANO and four producers, round 1 in March and round 2 in May 2027. Iteration 1 (both documents) is submitted on Teams by 5 Jan 2027 and presented on 12 Jan.
 
 Development is planned in [`docs/planning/development-plan.md`](docs/planning/development-plan.md) (22 Nov 2026): method C, a shared walking skeleton until the hackathon on 29 Dec 2026, then feature ownership. Sprint 1 (23 Nov – 6 Dec) has 24 issues (#5–#25 and #27–#29) on the [Main project Kanban](https://github.com/users/danielB464646/projects/2) board, assigned by layer: Oren platform, Stav MIDI, Daniel verifier, Eden web client (ADR 0016). The Alpha deck for the 1 Dec seminar is drafted: [`deliverables/2026-12-01-alpha-plan/`](deliverables/2026-12-01-alpha-plan/); slide 9 ("where we are") is filled in on 30 Nov. Context from the planning chat: [`docs/planning/2026-11-22-handoff.md`](docs/planning/2026-11-22-handoff.md).
 
@@ -46,6 +46,7 @@ University software-engineering project: a constraint-verified MIDI agent. The c
 
 ## Open questions
 
+- User survey: whether it needs an approval from the university (to ask Dr. Segal), and four producers to recruit by 15 Feb 2027. Participants' own sketches need a paid Gemini key, because Google may use content sent on the free tier.
 - Run records hold the producer's sketches. Until chat windows exist, they are deleted one by one (`DELETE /runs/{id}`), not together with a window (NFR11).
 - Phone numbers are blank (proposal v2 slide 2). Student IDs are in the ARD title block (15 Nov 2026).
 - Development LLM is Gemini with a $100 total budget. The key exists (29 Dec 2026); who holds it and the billing is still to be recorded.
