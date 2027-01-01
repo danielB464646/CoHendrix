@@ -199,8 +199,8 @@ The tests of run records and of the [full flow](tests/server/test_full_flow.py) 
 They empty the database they get, so use a separate one:
 
 ```sh
-docker run --rm -d --name cohendrix-test-db -e POSTGRES_PASSWORD=test -e POSTGRES_DB=cohendrix_test -p 5433:5432 postgres:17
-TEST_DATABASE_URL=postgresql+psycopg://postgres:test@127.0.0.1:5433/cohendrix_test uv run pytest
+docker run --rm -d --name cohendrix-test-db -e POSTGRES_PASSWORD=test -e POSTGRES_DB=cohendrix_test -p 127.0.0.1:5434:5432 postgres:17
+TEST_DATABASE_URL=postgresql+psycopg://postgres:test@127.0.0.1:5434/cohendrix_test uv run pytest
 docker stop cohendrix-test-db
 ```
 
